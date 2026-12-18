@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حاسبة الري">
+<meta name="theme-color" content="#1f6b3a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>دالتكس · حاسبة احتياج الري - مصر</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f2f5ef;--card:#fff;--ink:#16211a;--muted:#63705f;--line:#dde5d8;
+  --green:#1f6b3a;--green2:#2e8b52;--water:#1565a8;--waterbg:#eaf3fb;
+  --warn:#8a5a00;--warnbg:#fdf3dc;--red:#a8321f;
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,-apple-system,system-ui,sans-serif;
+  font-size:16px;line-height:1.5;padding:0 0 40px;
+  -webkit-text-size-adjust:100%;
+}
+header{
+  background:linear-gradient(160deg,#1f6b3a,#2e8b52);color:#fff;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 16px;
+}
+header h1{margin:0;font-size:19px;font-weight:700}
+header p{margin:4px 0 0;font-size:12.5px;opacity:.92}
+main{max-width:760px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--green);display:flex;align-items:center;gap:6px}
+.card h2 .num{background:var(--green);color:#fff;border-radius:50%;width:20px;height:20px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+select,input[type=number],input[type=date],input[type=search],input[type=text]{
+  width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+  background:#fbfcfa;border:1px solid #cfd9c9;border-radius:10px;appearance:none;
+}
+select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2363705f' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center;padding-left:32px}
+input:focus,select:focus{outline:2px solid #9ccfae;border-color:var(--green2)}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+.row{display:flex;gap:10px}
+.row>div{flex:1;min-width:0}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{
+  border:1px solid #cfd9c9;background:#fbfcfa;color:var(--ink);border-radius:999px;
+  padding:6px 11px;font-size:13px;font-family:inherit;cursor:pointer;
+}
+.chip:active{background:#e6efe2}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  border:1px solid var(--green2);background:#f4faf5;color:var(--green);
+  border-radius:11px;padding:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;
+}
+.btn:active{background:#e4f1e6}
+.btn[disabled]{opacity:.55}
+.btn.small{width:auto;padding:7px 12px;font-size:13px;font-weight:600;border-radius:9px}
+.selbox{margin-top:10px;border:1px solid var(--line);border-radius:11px;background:#fbfcfa;padding:10px 11px;display:flex;align-items:flex-start;gap:8px}
+.selbox .grow{flex:1;min-width:0}
+.selbox .ar{font-weight:700;font-size:15px}
+.selbox .en{font-size:11.5px;color:var(--muted);letter-spacing:.02em;direction:ltr;display:block;text-align:right}
+.picker{margin-top:10px}
+.picker.hidden{display:none}
+.stlist{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:11px;margin-top:8px;background:#fff}
+.stgroup{position:sticky;top:0;background:#eef4ea;color:#33452f;font-size:11.5px;font-weight:700;padding:5px 11px;border-bottom:1px solid var(--line)}
+.st{padding:8px 11px;border-bottom:1px solid #eef1eb;cursor:pointer;display:flex;align-items:center;gap:8px}
+.st:active{background:#e9f2e9}
+.st.on{background:#e6f1e8}
+.st .nm{flex:1;min-width:0}
+.st .nm .ar{font-size:14px;font-weight:600;display:block;line-height:1.35}
+.st .nm .en{font-size:11px;color:var(--muted);display:block;line-height:1.35;direction:ltr;text-align:right}
+.tag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1.5px 5px;white-space:nowrap;flex:0 0 auto}
+.tag.m{background:#e6f1e8;color:#1f6b3a;border:1px solid #c9e2cf}
+.tag.d{background:#eef0ee;color:#5d6a5c;border:1px solid #dbe2d9}
+.big{
+  background:linear-gradient(165deg,#1565a8,#1e7fc4);color:#fff;border-radius:16px;padding:16px;margin:10px 0;
+}
+.big .lbl{font-size:13px;opacity:.92}
+.big .val{font-size:38px;font-weight:800;line-height:1.05;margin:2px 0 0;letter-spacing:-1px}
+.big .unit{font-size:15px;font-weight:600;opacity:.95}
+.big .sub{font-size:12.5px;opacity:.92;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kpi{background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px}
+.kpi .k{font-size:11px;opacity:.9}
+.kpi .v{font-size:17px;font-weight:700}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#eef4ea;color:#33452f;font-size:11px;font-weight:700}
+td.m{font-weight:700;color:var(--green)}
+td.g{font-weight:700;color:var(--water)}
+tr.now td{background:#e8f2fb}
+tr.now td.m{color:var(--water)}
+tfoot td{background:#eef4ea;font-weight:800;border-top:2px solid #cfd9c9}
+.note{background:var(--warnbg);border:1px solid #f0dcae;color:#6b4700;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+.note b{color:var(--warn)}
+.info{background:var(--waterbg);border:1px solid #cbe2f5;color:#123f66;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+.src{background:#f6f8f4;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:11.5px;color:#4b5a48;line-height:1.6}
+.src b{color:#2b3a28}
+.sep{height:1px;background:var(--line);margin:12px 0}
+details summary{cursor:pointer;font-size:13px;color:var(--green);font-weight:700;padding:6px 0}
+details p,details li{font-size:12.5px;color:#3c4a39;line-height:1.65}
+bdi{unicode-bidi:isolate;white-space:nowrap}
+.misshint{font-size:12.5px;color:var(--warn);font-weight:600;margin-top:8px}
+ul{padding-inline-start:18px;margin:6px 0}
+.err{color:var(--red);font-size:13px;font-weight:600;margin-top:8px}
+.foot{text-align:center;font-size:11px;color:#8a9687;margin:16px 0 0}
+@media (max-width:360px){.big .val{font-size:32px}}
+/* ---- restructured UI ---- */
+::placeholder{color:#9ba89a;font-style:italic;opacity:1}
+.hero{background:linear-gradient(165deg,#1565a8,#1e7fc4);color:#fff;border-radius:16px;padding:16px;margin:10px 0 12px}
+.heroLbl{font-size:13px;opacity:.92}
+.heroRow{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:2px}
+.heroVal{font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-1px}
+.heroNet{font-size:12.5px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 11px;white-space:nowrap;margin-bottom:8px}
+.heroNet b{font-weight:800;font-size:13.5px}
+.heroUnit{font-size:15px;font-weight:600;opacity:.95;margin-top:2px}
+.heroSub{font-size:12.5px;opacity:.93;margin-top:6px;line-height:1.5}
+.heroGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+@media (min-width:560px){.heroGrid{grid-template-columns:repeat(4,1fr)}}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}
+.accHead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;padding:12px 14px;font-family:inherit;color:var(--ink);text-align:right;cursor:pointer}
+.accHead:active{background:#f6f9f4}
+.accHead .ico{flex:0 0 auto;width:20px;height:20px;color:var(--green2)}
+.accHead .ico svg{width:20px;height:20px;display:block}
+.accHead .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.accHead .ttl{font-size:12px;color:var(--muted);font-weight:600}
+.accHead .val2{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accHead .val2.dim{color:var(--muted);font-weight:600;font-size:13px}
+.chev{flex:0 0 auto;width:18px;height:18px;color:#8a9687;display:flex;align-items:center;justify-content:center;transition:transform .18s}
+.chev svg{width:18px;height:18px;display:block}
+.acc.open .chev{transform:rotate(180deg)}
+.accPanel{display:none;padding:2px 14px 14px;border-top:1px solid var(--line)}
+.acc.open .accPanel{display:block}
+.tblBtnWrap{margin:10px 0}
+.tblBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;font-family:inherit;font-size:14.5px;font-weight:700;color:var(--green);cursor:pointer}
+.tblBtn:active{background:#f2f8f2}
+.tblBtn .chev2{width:18px;height:18px;display:flex;align-items:center;justify-content:center;transition:transform .18s}
+.tblBtn .chev2 svg{width:18px;height:18px;display:block}
+.tblBtn[aria-expanded="true"] .chev2{transform:rotate(180deg)}
+.tblWrap{display:none}
+.tblWrap.open{display:block}
+.tblWrap .card{margin-top:0}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:13px;font-weight:600;letter-spacing:3px;opacity:.85;margin-bottom:4px">دالتكس</div>
+  <h1>حاسبة احتياج الري</h1>
+  <p>م. عبدالله لاشين · مصر · 65 محطة · كل المحاصيل · تعمل بدون إنترنت</p>
+</header>
+<main>
+
+<section class="hero">
+  <div class="heroLbl" id="bigLbl">احتياج الشهر</div>
+  <div class="heroRow">
+    <div class="heroVal" id="bigVal">—</div>
+    <div class="heroNet">صافي <b id="kNet">—</b></div>
+  </div>
+  <div class="heroUnit" id="bigUnit">م³ / فدان / يوم — إجمالي</div>
+  <div class="heroSub" id="bigSub">—</div>
+  <div class="heroGrid">
+    <div class="kpi"><div class="k">لكل المساحة (يومي)</div><div class="v" id="kTotal">—</div></div>
+    <div class="kpi"><div class="k">معامل الغسيل</div><div class="v" id="kLr">—</div></div>
+    <div class="kpi"><div class="k">Kc</div><div class="v" id="kKc">—</div></div>
+    <div class="kpi"><div class="k">ETo مم/يوم</div><div class="v" id="kEto">—</div></div>
+  </div>
+</section>
+
+<section class="acc" id="accStation">
+  <button class="accHead" type="button" data-acc="accStation" aria-expanded="false">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+    <span class="txt"><span class="ttl">المحطة</span><span class="val2" id="sumStation">—</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+  <div class="accPanel">
+    <button class="btn" id="geoBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex:0 0 auto"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="currentColor"/></svg> أقرب محطة ليّا</button>
+    <p class="hint" id="geoMsg">باستخدام موقع الجهاز. لو الموقع مش متاح، اختار المحطة من القايمة.</p>
+    <div class="selbox" id="selBox"></div>
+    <div class="picker hidden" id="picker">
+      <input type="search" id="stSearch" placeholder="دوّر باسم المحطة أو المحافظة…" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="stlist" id="stList"></div>
+      <p class="hint">«محطة مقاسة» = ليها أرقام محطة منشورة للمرجع بس (<bdi dir="ltr">1971-2000</bdi>). كل الحسابات هنا من <bdi dir="ltr">AgERA5 1991-2020</bdi> على إحداثيات المحطة، في الحالتين.</p>
+    </div>
+    <p class="hint" id="stInfo"></p>
+  </div>
+</section>
+<section class="acc" id="accCrop">
+  <button class="accHead" type="button" data-acc="accCrop" aria-expanded="false">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c0 9-5.5 14-12 14H5v-3C5 8.5 10 4 20 4z"/><path d="M5 20l6-6"/></svg></span>
+    <span class="txt"><span class="ttl">المحصول</span><span class="val2" id="sumCrop">—</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+  <div class="accPanel">
+    <label for="crop">المحصول</label>
+    <select id="crop"></select>
+    <label for="plant">تاريخ الزراعة</label>
+    <input id="plant" type="date">
+    <p class="hint" id="cropHint"></p>
+  </div>
+</section>
+
+<section class="acc" id="accArea">
+  <button class="accHead" type="button" data-acc="accArea" aria-expanded="false">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v3M16 4v3M4 8h3M4 16h3"/></svg></span>
+    <span class="txt"><span class="ttl">المساحة والكفاءة</span><span class="val2" id="sumArea">—</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+  <div class="accPanel">
+    <div class="row">
+      <div>
+        <label for="area">المساحة (فدان)</label>
+        <input id="area" type="number" inputmode="decimal" min="0" step="1" placeholder="مثال: 50">
+      </div>
+      <div>
+        <label for="eff">كفاءة الري (%)</label>
+        <input id="eff" type="number" inputmode="decimal" min="30" max="100" step="1" placeholder="مثال: 85">
+      </div>
+    </div>
+    <p class="hint">تنقيط معاوض <bdi dir="ltr">90-95%</bdi> · تنقيط غير معاوض <bdi dir="ltr">80-85%</bdi> · رش 75% · غمر <bdi dir="ltr">55-65%</bdi></p>
+  </div>
+</section>
+
+<section class="acc" id="accAdv">
+  <button class="accHead" type="button" data-acc="accAdv" aria-expanded="false">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>
+    <span class="txt"><span class="ttl">متقدم</span><span class="val2" id="sumAdv">ملوحة · ECe · فترة الري · Kc يدوي</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+  <div class="accPanel">
+    <label for="ec">ملوحة مية الري</label>
+    <input id="ec" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 800">
+    <div class="chips" id="ecUnit">
+      <button class="chip on" type="button" data-u="ppm">ppm</button>
+      <button class="chip" type="button" data-u="dsm">dS/m</button>
+    </div>
+    <p class="hint" id="ecHint"><bdi dir="ltr">640 ppm</bdi> يعني <bdi dir="ltr">1 dS/m</bdi>. لو سبتها فاضية، الحساب بدون معامل غسيل.</p>
+
+    <label for="ece">حد الملوحة الحرج للمحصول ECe (dS/m)</label>
+    <input id="ece" type="number" inputmode="decimal" min="0.5" max="20" step="0.1" value="1.4">
+    <p class="hint">1.4 حساس زي الموالح والخضروات · 3 متوسط · 6 متحمل زي القمح والشعير والقطن (<bdi dir="ltr">FAO-56</bdi> جدول 4).</p>
+
+    <label for="freq">بتروي كل (يوم)</label>
+    <input id="freq" type="number" inputmode="decimal" min="1" max="30" step="1" placeholder="مثال: 1">
+
+    <label for="kcman">Kc يدوي (اختياري)</label>
+    <input id="kcman" type="number" inputmode="decimal" min="0.05" max="1.5" step="0.05" placeholder="مثال: 0.85">
+    <p class="hint">لو عندك Kc أدق من الجدول، اكتبه هنا. لو سايبه فاضي، الحساب بيستخدم جدول <bdi dir="ltr">FAO-56</bdi>.</p>
+  </div>
+</section>
+<section class="acc" id="accCmp">
+  <button class="accHead" type="button" data-acc="accCmp" aria-expanded="false">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>
+    <span class="txt"><span class="ttl">مقارنة باللي بتديه</span><span class="val2" id="sumCmp">—</span></span>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+  <div class="accPanel">
+    <label for="applied">الكمية اللي بتديها حاليًا (م³/فدان/يوم)</label>
+    <input id="applied" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 12.5">
+    <p class="hint">اكتب المتوسط اليومي. لو بتروي 25 م³ كل يومين، اكتب 12.5. ولو 28 م³ كل يوم في الصيف، اكتب 28.</p>
+    <div id="cmpOut" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<div class="tblBtnWrap">
+  <button class="tblBtn" id="tblBtn" type="button" aria-expanded="false">
+    <span>الشهر بشهر</span><span class="chev2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg></span>
+  </button>
+</div>
+<div class="tblWrap" id="tblWrap">
+  <div class="card">
+    <div class="scroll">
+      <table id="tbl">
+        <thead><tr>
+          <th>الشهر</th><th>أيام</th><th>Kc</th><th>ETo</th><th>صافي<br>م³/فدان/يوم</th><th>إجمالي<br>م³/فدان/يوم</th><th>إجمالي<br>م³ للمساحة</th>
+        </tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+    <p class="hint" id="seasonLine"></p>
+    <p class="hint" id="freqLine"></p>
+  </div>
+</div>
+
+<div class="card footCard">
+  <div class="note">
+    <b>دقة الأرقام:</b> الأرقام من أقرب محطة، وممكن تكون بعيدة عن أرضك. في الدلتا المسافة بين المحطة والأرض ممكن توصل <bdi dir="ltr">40-50</bdi> كم، والفرق في <bdi dir="ltr">ETo</bdi> بين مكانين بعيدين كده ممكن يوصل <bdi dir="ltr">5-10%</bdi>.
+    خد الأرقام كنقطة بداية وراقب المحصول والتربة.
+  </div>
+  <div class="src" style="margin-top:10px">
+    <b>مصدر الأرقام:</b> <bdi dir="ltr">ETo</bdi> والمطر من <bdi dir="ltr">AgERA5</bdi> (كوبرنيكوس) <bdi dir="ltr">1991-2020</bdi> بدقة <bdi dir="ltr">0.1°</bdi> · الرطوبة والرياح والإشعاع الشمسي من <bdi dir="ltr">NASA POWER</bdi> وللعرض فقط.
+  </div>
+  <div class="sep"></div>
+  <details>
+    <summary>طريقة الحساب والافتراضات</summary>
+    <ul>
+      <li>الاحتياج = <bdi dir="ltr">Kc × ETo</bdi>، و١ مم على الفدان = 4.2 م³.</li>
+      <li>الصافي = الاحتياج ناقص المطر الفعال (طريقة USDA SCS).</li>
+      <li>الإجمالي = الصافي ÷ ((1 − معامل الغسيل) × كفاءة الري).</li>
+      <li>معامل الغسيل <bdi dir="ltr">LR = ECw ÷ (5 × ECe − ECw)</bdi>، و<bdi dir="ltr">ECe</bdi> هو حد الملوحة الحرج للمحصول.</li>
+      <li>قيم <bdi dir="ltr">Kc</bdi> وأطوال المراحل من جداول <bdi dir="ltr">FAO-56</bdi> (11 و12).</li>
+      <li><bdi dir="ltr">1 ppm = 0.0015625 dS/m</bdi> (يعني <bdi dir="ltr">640 ppm ≈ 1 dS/m</bdi>).</li>
+      <li>المحاصيل اللي مش في جداول <bdi dir="ltr">FAO-56</bdi> (زي المانجو والجوافة والبامية) قيمها تقديرية ومكتوب جنبها «تقديري»؛ لو عندك Kc أدق اكتبه في خانة Kc اليدوي.</li>
+      <li>أقرب محطة بتتحسب بالمسافة على سطح الكرة الأرضية من موقع الجهاز (GPS) لما تسمح بالموقع.</li>
+    </ul>
+  </details>
+  <p class="foot">النسخة 1.0 · 18 ديسمبر 2026 · 65 محطة · مناخ <bdi dir="ltr">1991-2020</bdi> · صفحة واحدة تعمل أوفلاين</p>
+</div>
+
+  <div class="sep"></div>
+  <div style="text-align:center;font-size:12px;color:#63705f;padding-top:4px" dir="ltr">Made for Eng. Abdullah Lasheen</div>
+</main>
+<script>
+var ST = [{"id":"POINT-WADI-EL-NATRUN","ar":"وادي النطرون","en":"WADI EL NATRUN","g":"Beheira","ga":"البحيرة","lat":30.4,"lon":30.36,"el":48.0,"meas":0,"net":"MODELLED POINT","e":[2.66,3.41,4.68,6.18,7.31,7.86,7.69,7.05,6.09,4.59,3.22,2.6],"r":[4.4,4.5,4.3,1.4,0.5,0.1,0.2,0.3,0.3,1.6,3.2,3.1],"tx":[18.5,20.0,23.3,27.7,31.8,34.5,35.6,35.6,33.6,29.9,24.7,20.2],"tn":[8.4,8.9,10.6,13.1,16.2,19.2,21.2,21.9,20.6,17.9,13.9,10.2],"h":[64.0,61.0,56.0,50.0,46.0,46.0,49.0,51.0,54.0,58.0,62.0,64.0],"w":[2.5,2.5,2.7,3.0,3.1,3.2,3.1,2.8,2.8,2.6,2.4,2.4],"s":[12.5,15.4,20.2,24.3,27.1,29.1,28.6,26.4,23.1,18.3,13.8,11.6]},{"id":"FAO-ALEXANDRIA","ar":"الإسكندرية","en":"ALEXANDRIA","g":"Alexandria","ga":"الإسكندرية","lat":31.36,"lon":29.95,"el":32.0,"meas":1,"net":"FAO-AGROMET","e":[2.71,2.97,3.48,4.06,4.65,5.26,5.56,5.37,4.9,3.99,3.25,2.81],"r":[63.9,38.5,18.2,4.6,1.6,0.2,0.1,0.2,0.9,11.3,34.0,51.2],"tx":[16.8,16.6,17.4,19.0,21.4,24.2,26.2,27.1,26.4,24.5,21.7,18.6],"tn":[14.5,14.1,15.0,16.7,19.5,22.8,25.0,25.9,25.0,22.9,19.8,16.5],"h":[70.0,71.0,72.0,73.0,76.0,78.0,79.0,77.0,73.0,72.0,70.0,70.0],"w":[5.0,4.9,4.7,4.5,4.2,4.3,4.5,4.2,4.2,4.1,4.4,4.8],"s":[10.9,14.0,18.9,23.2,26.0,28.1,27.5,25.2,21.7,16.7,12.2,9.9]},{"id":"FAO-BORG-EL-ARAB","ar":"برج العرب","en":"BORG EL ARAB","g":"Alexandria","ga":"الإسكندرية","lat":30.9,"lon":29.53,"el":15.0,"meas":1,"net":"FAO-AGROMET","e":[2.65,2.94,3.48,4.17,4.71,5.15,5.37,5.21,4.85,3.94,3.13,2.75],"r":[36.4,26.5,14.4,3.5,1.3,0.1,0.2,0.2,0.8,8.6,22.9,31.4],"tx":[16.7,16.7,17.7,19.7,22.0,24.3,26.0,27.0,26.6,24.8,21.7,18.5],"tn":[13.8,13.5,14.6,16.4,19.2,22.5,24.8,25.7,24.7,22.5,19.1,15.7],"h":[69.0,69.0,70.0,68.0,70.0,73.0,73.0,73.0,70.0,70.0,69.0,69.0],"w":[4.6,4.5,4.3,4.1,3.9,4.0,4.2,4.0,4.0,3.9,4.0,4.5],"s":[13.0,16.1,20.9,25.0,27.6,29.6,29.2,26.9,23.2,18.5,14.0,11.9]},{"id":"WMO318","ar":"النزهة (الإسكندرية)","en":"NOUZHA","g":"Alexandria","ga":"الإسكندرية","lat":31.1817,"lon":29.9464,"el":7.0,"meas":1,"net":"EMA-SYNOPTIC","e":[2.44,2.85,3.54,4.31,4.93,5.45,5.63,5.37,4.86,3.85,2.96,2.49],"r":[47.6,30.2,15.1,3.8,1.3,0.1,0.1,0.1,0.9,10.0,27.3,38.2],"tx":[16.9,17.2,18.7,20.8,23.3,25.7,27.3,28.1,27.4,25.3,22.1,18.6],"tn":[12.6,12.4,13.5,15.3,18.3,21.8,24.1,24.9,23.8,21.5,18.1,14.6],"h":[68.0,66.0,64.0,59.0,59.0,60.0,62.0,63.0,62.0,64.0,66.0,68.0],"w":[3.2,3.3,3.3,3.4,3.3,3.5,3.4,3.2,3.1,3.0,3.0,3.2],"s":[10.9,14.0,18.9,23.2,26.0,28.1,27.5,25.2,21.7,16.7,12.2,9.9]},{"id":"WMO419","ar":"أبو سمبل","en":"ABU SIMBEL","g":"Aswan","ga":"أسوان","lat":22.3758,"lon":31.6117,"el":192.0,"meas":0,"net":"EMA-SYNOPTIC","e":[4.09,5.25,6.89,8.74,9.96,10.51,9.72,9.88,9.4,7.7,5.41,4.15],"r":[0.2,0.2,0.1,0.0,0.1,0.0,0.0,0.1,0.0,0.2,0.0,0.0],"tx":[21.3,23.7,28.0,33.2,37.3,39.0,39.3,39.3,37.5,34.0,27.5,22.7],"tn":[11.0,12.5,16.0,20.5,24.8,26.5,27.0,27.7,26.0,23.0,16.9,12.5],"h":[41.0,33.0,26.0,21.0,19.0,19.0,21.0,22.0,23.0,28.0,37.0,43.0],"w":[3.1,3.3,3.4,3.5,3.6,3.8,3.5,3.8,3.9,3.5,3.2,3.1],"s":[18.1,21.2,24.8,27.3,28.2,28.9,28.3,26.6,24.5,21.6,18.7,17.2]},{"id":"WMO414","ar":"أسوان","en":"ASSWAN","g":"Aswan","ga":"أسوان","lat":23.9644,"lon":32.82,"el":194.0,"meas":1,"net":"EMA-SYNOPTIC","e":[4.33,5.52,7.19,9.07,10.3,11.12,10.58,10.61,9.74,7.83,5.61,4.38],"r":[0.6,0.1,0.2,0.1,0.2,0.0,0.0,0.0,0.0,0.3,0.4,0.1],"tx":[22.2,24.7,29.0,34.3,38.4,40.2,40.4,40.4,38.8,35.4,28.7,23.7],"tn":[9.6,11.1,14.7,19.3,23.9,26.0,26.9,27.4,25.4,22.2,16.0,11.3],"h":[42.0,34.0,24.0,18.0,16.0,15.0,17.0,18.0,20.0,27.0,37.0,44.0],"w":[2.7,2.9,3.1,3.2,3.3,3.6,3.4,3.6,3.5,2.9,2.7,2.6],"s":[17.6,20.8,24.3,27.0,28.1,29.1,28.5,27.0,24.6,21.3,18.3,16.7]},{"id":"WMO408","ar":"إدفو","en":"EDFOU","g":"Aswan","ga":"أسوان","lat":24.9844,"lon":32.8325,"el":89.0,"meas":0,"net":"EMA-SYNOPTIC","e":[3.63,4.71,6.24,7.89,9.01,10.02,9.75,9.61,8.46,6.4,4.6,3.61],"r":[1.3,0.1,0.3,0.2,0.2,0.0,0.0,0.0,0.0,0.3,0.3,0.3],"tx":[22.6,25.0,29.2,34.5,38.6,40.5,40.7,40.7,39.1,35.6,29.2,24.2],"tn":[10.1,11.5,14.8,19.2,23.7,26.3,27.4,27.7,25.7,22.2,16.4,11.8],"h":[44.0,35.0,26.0,19.0,16.0,16.0,17.0,19.0,22.0,28.0,38.0,45.0],"w":[2.7,2.9,3.1,3.2,3.3,3.7,3.6,3.7,3.6,2.9,2.7,2.6],"s":[17.2,20.5,24.0,27.0,28.1,29.2,28.6,27.0,24.5,21.0,17.9,16.2]},{"id":"FAO-KOM-OMBO","ar":"كوم أمبو","en":"KOM OMBO","g":"Aswan","ga":"أسوان","lat":24.48,"lon":32.93,"el":102.0,"meas":1,"net":"FAO-AGROMET","e":[3.69,4.77,6.27,7.92,9.02,9.87,9.51,9.39,8.39,6.52,4.69,3.67],"r":[1.1,0.1,0.3,0.1,0.3,0.0,0.0,0.0,0.0,0.3,0.3,0.1],"tx":[23.0,25.5,29.8,35.1,39.1,40.9,41.0,41.1,39.5,36.2,29.6,24.6],"tn":[10.7,12.0,15.2,19.5,24.0,26.6,27.8,28.2,26.3,23.0,17.1,12.5],"h":[43.0,34.0,25.0,18.0,16.0,15.0,17.0,18.0,21.0,27.0,37.0,44.0],"w":[2.5,2.7,2.9,3.1,3.2,3.6,3.4,3.6,3.4,2.8,2.6,2.5],"s":[17.2,20.5,24.0,27.0,28.1,29.2,28.6,27.0,24.5,21.0,17.9,16.2]},{"id":"WMO393","ar":"أسيوط","en":"ASYUT","g":"Asyut","ga":"أسيوط","lat":27.0381,"lon":31.0119,"el":226.0,"meas":0,"net":"EMA-SYNOPTIC","e":[2.98,3.96,5.6,7.42,8.88,9.76,9.37,8.89,7.88,5.93,3.96,2.95],"r":[0.8,0.6,1.3,0.2,0.2,0.0,0.0,0.0,0.0,0.1,0.6,0.4],"tx":[18.1,20.2,24.3,29.4,33.7,35.9,36.4,36.2,34.1,30.4,24.6,19.7],"tn":[6.7,8.2,11.5,15.4,19.7,22.3,23.4,23.6,21.7,18.3,12.8,8.3],"h":[50.0,42.0,32.0,25.0,22.0,22.0,24.0,26.0,31.0,36.0,44.0,51.0],"w":[2.2,2.4,2.8,3.1,3.4,3.8,3.5,3.4,3.4,2.9,2.5,2.3],"s":[15.4,18.8,23.1,26.3,28.0,29.8,29.1,27.2,24.2,20.2,16.5,14.5]},{"id":"WMO392","ar":"أسيوط (زراعية)","en":"ASYUT - AGRIMET","g":"Asyut","ga":"أسيوط","lat":27.2,"lon":31.1667,"el":52.0,"meas":1,"net":"EMA-AGRIMET","e":[2.68,3.59,5.17,6.9,8.34,9.34,8.96,8.51,7.56,5.55,3.61,2.65],"r":[0.8,0.6,1.4,0.2,0.2,0.0,0.0,0.0,0.0,0.1,0.7,0.7],"tx":[20.0,22.0,26.0,31.1,35.5,37.8,38.3,38.1,36.1,32.4,26.5,21.6],"tn":[7.3,8.6,11.8,15.8,20.2,23.1,24.4,24.6,22.7,19.0,13.4,8.9],"h":[50.0,42.0,32.0,25.0,22.0,22.0,24.0,26.0,31.0,36.0,44.0,51.0],"w":[2.2,2.4,2.8,3.1,3.4,3.8,3.5,3.4,3.4,2.9,2.5,2.3],"s":[15.4,18.8,23.1,26.3,28.0,29.8,29.1,27.2,24.2,20.2,16.5,14.5]},{"id":"WMO324","ar":"رشيد","en":"ROSETTA","g":"Beheira","ga":"البحيرة","lat":31.4536,"lon":30.3703,"el":3.4,"meas":0,"net":"EMA-SYNOPTIC","e":[2.53,2.79,3.35,4.03,4.64,5.18,5.4,5.22,4.79,3.9,3.13,2.67],"r":[52.0,32.4,17.1,4.8,1.6,0.2,0.1,0.2,0.9,9.9,28.6,42.4],"tx":[16.5,16.4,17.4,19.2,21.7,24.3,26.0,26.9,26.4,24.6,21.6,18.4],"tn":[14.1,13.8,14.8,16.5,19.4,22.7,24.9,25.8,24.8,22.7,19.5,16.2],"h":[69.0,69.0,68.0,66.0,66.0,67.0,68.0,68.0,66.0,67.0,67.0,68.0],"w":[4.4,4.4,4.3,4.3,4.0,4.1,4.2,4.0,3.9,3.8,3.9,4.2],"s":[10.8,13.8,18.6,22.9,25.9,28.0,27.6,25.2,21.5,16.5,12.2,9.8]},{"id":"WMO345","ar":"التحرير","en":"TAHRIR","g":"Beheira","ga":"البحيرة","lat":30.65,"lon":30.7,"el":16.0,"meas":1,"net":"EMA-AGRIMET","e":[2.44,3.13,4.3,5.63,6.65,7.18,6.94,6.33,5.51,4.2,2.97,2.38],"r":[7.8,7.8,6.0,2.0,0.9,0.1,0.2,0.3,0.4,2.5,5.2,5.1],"tx":[19.0,20.4,23.8,28.0,31.9,34.6,35.2,35.1,33.7,30.4,25.3,20.7],"tn":[8.1,8.6,10.3,12.6,15.6,18.7,20.6,21.2,19.9,17.4,13.6,10.0],"h":[64.0,61.0,56.0,50.0,46.0,46.0,49.0,51.0,54.0,58.0,62.0,64.0],"w":[2.5,2.5,2.7,3.0,3.1,3.2,3.1,2.8,2.8,2.6,2.4,2.4],"s":[12.5,15.4,20.2,24.3,27.1,29.1,28.6,26.4,23.1,18.3,13.8,11.6]},{"id":"WMO357","ar":"وادي النطرون (زراعية)","en":"WADI EL NATROON AGRIMET","g":"Beheira","ga":"البحيرة","lat":30.4025,"lon":30.3633,"el":1.0,"meas":0,"net":"EMA-AGRIMET","e":[2.66,3.41,4.68,6.18,7.31,7.86,7.69,7.05,6.09,4.59,3.22,2.6],"r":[4.4,4.5,4.3,1.4,0.5,0.1,0.2,0.3,0.3,1.6,3.2,3.1],"tx":[18.5,20.0,23.3,27.7,31.8,34.5,35.6,35.6,33.6,29.9,24.7,20.2],"tn":[8.4,8.9,10.6,13.1,16.2,19.2,21.2,21.9,20.6,17.9,13.9,10.2],"h":[64.0,61.0,56.0,50.0,46.0,46.0,49.0,51.0,54.0,58.0,62.0,64.0],"w":[2.5,2.5,2.7,3.0,3.1,3.2,3.1,2.8,2.8,2.6,2.4,2.4],"s":[12.5,15.4,20.2,24.3,27.1,29.1,28.6,26.4,23.1,18.3,13.8,11.6]},{"id":"FAO-BENI-SUEF","ar":"بني سويف","en":"BENI SUEF","g":"Beni Suef","ga":"بني سويف","lat":29.2,"lon":31.01,"el":32.0,"meas":1,"net":"FAO-AGROMET","e":[2.45,3.21,4.61,6.22,7.6,8.34,8.05,7.52,6.63,5.01,3.31,2.42],"r":[3.1,3.5,3.8,0.4,0.3,0.0,0.0,0.0,0.0,0.7,2.4,2.2],"tx":[19.1,20.7,24.3,28.9,33.3,35.9,36.8,36.7,34.7,31.1,25.6,20.8],"tn":[7.6,8.5,11.1,14.3,18.2,21.0,22.5,23.1,21.6,18.6,13.8,9.4],"h":[57.0,50.0,42.0,34.0,30.0,31.0,33.0,35.0,41.0,47.0,53.0,58.0],"w":[2.3,2.5,2.9,3.2,3.5,3.8,3.5,3.4,3.5,3.1,2.5,2.3],"s":[13.6,16.6,21.6,25.4,27.9,29.7,29.0,26.9,23.8,19.2,14.9,12.8]},{"id":"WMO366","ar":"القاهرة","en":"CAIRO","g":"Cairo","ga":"القاهرة","lat":30.1114,"lon":31.4139,"el":74.5,"meas":1,"net":"EMA-SYNOPTIC","e":[2.62,3.39,4.7,6.22,7.36,7.84,7.46,6.84,5.99,4.52,3.19,2.55],"r":[5.6,5.8,5.6,1.3,0.8,0.1,0.2,0.2,0.3,1.3,2.7,2.8],"tx":[18.9,20.5,23.9,28.5,32.7,35.6,36.4,36.1,34.2,30.5,25.3,20.6],"tn":[9.0,9.6,11.6,14.3,17.6,20.4,22.1,22.7,21.4,18.7,14.5,10.7],"h":[62.0,57.0,52.0,44.0,40.0,40.0,42.0,45.0,50.0,55.0,60.0,63.0],"w":[2.5,2.5,2.8,3.1,3.3,3.3,3.1,2.9,3.0,2.8,2.5,2.5],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO371","ar":"القاهرة (المقر)","en":"CAIRO HQ","g":"Cairo","ga":"القاهرة","lat":30.0833,"lon":31.2833,"el":26.4,"meas":0,"net":"EMA-SYNOPTIC","e":[2.36,3.09,4.33,5.76,6.91,7.44,7.13,6.56,5.73,4.32,2.98,2.29],"r":[4.9,5.0,5.2,1.1,0.7,0.1,0.2,0.3,0.3,1.3,2.7,2.7],"tx":[19.1,20.7,24.1,28.5,32.7,35.5,36.2,35.9,34.2,30.6,25.4,20.8],"tn":[8.3,9.0,10.9,13.6,17.0,19.8,21.5,22.1,20.9,18.2,14.0,10.1],"h":[62.0,57.0,52.0,44.0,40.0,40.0,42.0,45.0,50.0,55.0,60.0,63.0],"w":[2.5,2.5,2.8,3.1,3.3,3.3,3.1,2.9,3.0,2.8,2.5,2.5],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO378","ar":"حلوان","en":"HELWAN","g":"Cairo","ga":"القاهرة","lat":29.8628,"lon":31.3492,"el":140.7,"meas":1,"net":"EMA-SYNOPTIC","e":[2.61,3.45,4.93,6.64,8.03,8.62,8.22,7.61,6.7,5.03,3.4,2.57],"r":[4.4,4.6,4.8,0.9,0.5,0.1,0.1,0.1,0.2,0.9,2.5,2.4],"tx":[18.5,20.2,23.9,28.5,32.7,35.4,36.3,36.1,34.0,30.2,24.9,20.2],"tn":[8.6,9.4,11.7,14.6,18.0,20.5,22.1,22.6,21.3,18.6,14.3,10.3],"h":[62.0,57.0,52.0,44.0,40.0,40.0,42.0,45.0,50.0,55.0,60.0,63.0],"w":[2.5,2.5,2.8,3.1,3.3,3.3,3.1,2.9,3.0,2.8,2.5,2.5],"s":[13.6,16.6,21.6,25.4,27.9,29.7,29.0,26.9,23.8,19.2,14.9,12.8]},{"id":"FAO-MANSOURA","ar":"المنصورة","en":"MANSOURA","g":"Dakahlia","ga":"الدقهلية","lat":31.05,"lon":31.38,"el":30.0,"meas":1,"net":"FAO-AGROMET","e":[2.33,2.92,4.02,5.28,6.25,6.84,6.72,6.16,5.31,4.04,2.9,2.31],"r":[16.4,15.0,10.5,4.9,2.0,0.3,0.2,0.2,0.6,5.2,10.4,10.0],"tx":[19.1,20.2,23.2,27.1,31.0,33.9,34.8,34.9,33.5,30.3,25.5,21.0],"tn":[8.8,9.1,10.6,12.9,15.9,19.1,21.1,21.7,20.5,17.9,14.3,10.7],"h":[66.0,64.0,59.0,53.0,50.0,50.0,52.0,54.0,56.0,60.0,63.0,66.0],"w":[2.4,2.5,2.7,2.9,3.0,3.0,2.8,2.6,2.5,2.5,2.4,2.4],"s":[10.8,13.7,18.3,22.4,25.5,27.6,27.1,24.8,21.1,16.2,12.0,9.9]},{"id":"WMO330","ar":"دمياط","en":"DAMIETTA","g":"Damietta","ga":"دمياط","lat":31.4167,"lon":31.8167,"el":3.4,"meas":0,"net":"EMA-SYNOPTIC","e":[2.36,2.69,3.42,4.19,4.9,5.57,5.73,5.44,4.83,3.84,2.98,2.45],"r":[38.1,28.9,16.4,6.2,1.9,0.4,0.3,0.4,0.9,8.9,19.7,30.0],"tx":[16.9,17.0,18.4,20.5,23.3,26.2,28.1,28.7,27.7,25.7,22.3,18.8],"tn":[12.8,12.8,14.0,15.8,18.7,22.0,24.1,24.9,24.0,21.9,18.6,14.9],"h":[69.0,69.0,69.0,68.0,69.0,69.0,70.0,70.0,68.0,68.0,67.0,68.0],"w":[4.6,4.5,4.5,4.4,4.1,4.1,4.2,3.9,3.9,3.9,4.2,4.4],"s":[10.8,13.7,18.3,22.4,25.5,27.6,27.1,24.8,21.1,16.2,12.0,9.9]},{"id":"WMO381","ar":"الفيوم","en":"FAYOUM","g":"Fayoum","ga":"الفيوم","lat":29.3,"lon":30.85,"el":23.2,"meas":0,"net":"EMA-SYNOPTIC","e":[2.47,3.22,4.59,6.16,7.5,8.2,7.95,7.43,6.56,4.96,3.31,2.44],"r":[3.6,3.8,4.2,0.6,0.3,0.0,0.0,0.0,0.0,0.8,2.7,2.5],"tx":[19.3,20.9,24.4,29.0,33.2,35.9,36.8,36.7,34.6,30.9,25.6,20.9],"tn":[8.6,9.4,11.7,14.8,18.4,21.2,22.8,23.4,22.0,19.1,14.6,10.4],"h":[61.0,55.0,49.0,41.0,37.0,37.0,40.0,43.0,47.0,53.0,58.0,62.0],"w":[2.5,2.6,3.0,3.4,3.7,3.9,3.7,3.6,3.6,3.3,2.8,2.5],"s":[13.7,16.8,21.4,25.0,27.4,29.4,28.7,26.6,23.3,18.8,14.7,12.7]},{"id":"FAO-GEMMEIZA","ar":"جميزة","en":"GEMMEIZA","g":"Gharbia","ga":"الغربية","lat":30.71,"lon":31.11,"el":20.0,"meas":1,"net":"FAO-AGROMET","e":[2.36,2.98,4.14,5.48,6.56,7.15,6.89,6.3,5.52,4.23,2.99,2.34],"r":[10.4,10.7,8.1,3.4,1.3,0.3,0.2,0.3,0.4,3.7,6.8,5.8],"tx":[19.1,20.3,23.6,27.8,32.0,34.8,35.3,35.3,34.1,30.8,25.6,21.0],"tn":[8.7,9.1,10.7,13.0,16.2,19.3,21.1,21.7,20.6,18.0,14.3,10.6],"h":[64.0,60.0,55.0,48.0,44.0,44.0,46.0,49.0,52.0,57.0,61.0,64.0],"w":[2.4,2.4,2.7,2.9,3.0,3.1,2.8,2.6,2.6,2.5,2.4,2.4],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"FAO-TANTA","ar":"طنطا","en":"TANTA","g":"Gharbia","ga":"الغربية","lat":30.78,"lon":31.0,"el":12.0,"meas":1,"net":"FAO-AGROMET","e":[2.37,3.02,4.2,5.56,6.62,7.17,6.89,6.28,5.5,4.2,2.97,2.34],"r":[12.3,11.7,8.2,3.4,1.4,0.2,0.2,0.3,0.5,3.9,7.7,7.3],"tx":[19.0,20.3,23.6,27.9,32.0,34.7,35.1,35.0,33.9,30.6,25.5,20.9],"tn":[8.8,9.2,10.8,13.2,16.3,19.4,21.3,21.8,20.6,18.1,14.3,10.7],"h":[66.0,64.0,59.0,53.0,50.0,50.0,52.0,54.0,56.0,60.0,63.0,66.0],"w":[2.4,2.5,2.7,2.9,3.0,3.0,2.8,2.6,2.5,2.5,2.4,2.4],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO420","ar":"الواحات البحرية","en":"BAHARIA","g":"Giza","ga":"الجيزة","lat":28.3333,"lon":28.9,"el":129.5,"meas":1,"net":"EMA-SYNOPTIC","e":[2.69,3.58,5.06,6.74,7.99,8.61,8.34,7.71,6.72,5.01,3.39,2.58],"r":[1.1,1.9,2.2,0.4,0.3,0.0,0.0,0.0,0.1,0.1,0.6,0.7],"tx":[17.2,19.1,23.1,28.0,32.2,34.8,35.4,35.2,32.9,28.7,23.1,18.5],"tn":[6.2,7.5,10.3,13.9,17.8,20.4,21.7,22.0,19.9,16.6,11.8,7.7],"h":[60.0,52.0,44.0,35.0,32.0,32.0,34.0,37.0,43.0,49.0,56.0,61.0],"w":[2.7,2.9,3.1,3.3,3.4,3.5,3.4,3.2,3.3,3.0,2.7,2.7],"s":[14.8,17.9,22.3,25.9,28.0,29.7,29.2,27.2,24.0,19.7,15.6,13.7]},{"id":"WMO375","ar":"الجيزة (زراعية)","en":"GIZA - AGRIMET","g":"Giza","ga":"الجيزة","lat":30.05,"lon":31.2167,"el":23.0,"meas":1,"net":"EMA-AGRIMET","e":[2.36,3.09,4.33,5.76,6.91,7.44,7.13,6.56,5.73,4.32,2.98,2.29],"r":[4.9,5.0,5.2,1.1,0.7,0.1,0.2,0.3,0.3,1.3,2.7,2.7],"tx":[19.1,20.7,24.1,28.5,32.7,35.5,36.2,35.9,34.2,30.6,25.4,20.8],"tn":[8.3,9.0,10.9,13.6,17.0,19.8,21.5,22.1,20.9,18.2,14.0,10.1],"h":[62.0,57.0,52.0,44.0,40.0,40.0,42.0,45.0,50.0,55.0,60.0,63.0],"w":[2.5,2.5,2.8,3.1,3.3,3.3,3.1,2.9,3.0,2.8,2.5,2.5],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO440","ar":"الإسماعيلية","en":"ISMAILIA","g":"Ismailia","ga":"الإسماعيلية","lat":30.5917,"lon":32.2472,"el":12.74,"meas":1,"net":"EMA-SYNOPTIC","e":[2.54,3.21,4.41,5.83,6.96,7.59,7.51,6.86,5.85,4.38,3.14,2.51],"r":[7.1,8.0,6.7,2.7,1.4,0.2,0.2,0.3,0.4,2.9,4.1,4.4],"tx":[18.9,20.3,23.6,27.9,32.1,35.2,36.5,36.2,34.1,30.4,25.4,20.8],"tn":[8.7,9.4,11.2,13.7,17.0,20.0,22.1,22.7,21.2,18.3,14.2,10.4],"h":[64.0,61.0,57.0,51.0,49.0,49.0,50.0,53.0,58.0,62.0,63.0,64.0],"w":[2.6,2.7,3.0,3.1,3.2,3.1,2.8,2.8,2.9,2.7,2.5,2.5],"s":[12.6,15.5,20.4,24.2,27.1,29.5,28.9,26.7,22.7,18.0,13.8,11.9]},{"id":"WMO325","ar":"بلطيم","en":"BALTIM","g":"Kafr El-Sheikh","ga":"كفر الشيخ","lat":31.5539,"lon":31.0844,"el":2.17,"meas":1,"net":"EMA-SYNOPTIC","e":[2.42,2.67,3.28,3.99,4.63,5.18,5.35,5.17,4.73,3.84,3.06,2.57],"r":[44.9,30.3,17.0,5.8,2.0,0.3,0.2,0.3,1.0,8.6,24.8,36.1],"tx":[16.6,16.5,17.7,19.6,22.1,24.6,26.4,27.2,26.6,24.8,21.8,18.5],"tn":[13.6,13.3,14.4,16.2,19.1,22.4,24.5,25.4,24.5,22.4,19.2,15.6],"h":[69.0,68.0,67.0,65.0,64.0,65.0,66.0,66.0,65.0,66.0,66.0,68.0],"w":[4.3,4.3,4.3,4.3,4.0,4.1,4.2,4.0,3.9,3.8,3.9,4.2],"s":[10.8,13.7,18.3,22.4,25.5,27.6,27.1,24.8,21.1,16.2,12.0,9.9]},{"id":"FAO-SAKHA","ar":"سخا","en":"SAKHA","g":"Kafr El-Sheikh","ga":"كفر الشيخ","lat":31.11,"lon":30.95,"el":20.0,"meas":1,"net":"FAO-AGROMET","e":[2.27,2.87,3.96,5.2,6.12,6.66,6.54,6.01,5.18,3.94,2.81,2.25],"r":[18.2,15.6,10.6,4.8,2.1,0.2,0.2,0.2,0.6,5.4,11.2,11.5],"tx":[18.8,19.9,22.8,26.7,30.3,32.8,33.7,33.9,32.7,29.7,25.0,20.7],"tn":[8.9,9.2,10.7,12.9,16.0,19.3,21.3,21.9,20.6,18.1,14.5,10.9],"h":[66.0,64.0,59.0,53.0,50.0,50.0,52.0,54.0,56.0,60.0,63.0,66.0],"w":[2.4,2.5,2.7,2.9,3.0,3.0,2.8,2.6,2.5,2.5,2.4,2.4],"s":[10.8,13.8,18.6,22.9,25.9,28.0,27.6,25.2,21.5,16.5,12.2,9.8]},{"id":"WMO405","ar":"الأقصر","en":"LUXOR","g":"Luxor","ga":"الأقصر","lat":25.6708,"lon":32.7064,"el":99.0,"meas":0,"net":"EMA-SYNOPTIC","e":[2.97,3.97,5.43,6.97,8.01,8.91,8.63,8.3,7.12,5.18,3.66,2.86],"r":[0.8,0.3,0.4,0.1,0.2,0.0,0.0,0.0,0.0,0.1,0.4,0.5],"tx":[22.1,24.5,28.9,34.2,38.3,40.5,40.7,40.7,38.9,35.3,28.8,23.8],"tn":[9.6,10.9,14.1,18.3,22.7,25.1,26.2,26.3,24.2,20.9,15.5,11.2],"h":[46.0,37.0,27.0,20.0,18.0,18.0,20.0,21.0,25.0,30.0,40.0,47.0],"w":[2.5,2.7,2.9,3.0,3.2,3.6,3.4,3.4,3.3,2.6,2.4,2.4],"s":[16.4,19.9,23.6,26.6,28.0,29.3,28.4,26.8,24.3,20.6,17.4,15.5]},{"id":"WMO309","ar":"الضبعة","en":"DABAA","g":"Matrouh","ga":"مطروح","lat":31.0328,"lon":28.4447,"el":18.0,"meas":1,"net":"EMA-SYNOPTIC","e":[2.55,2.92,3.44,4.04,4.59,5.16,5.48,5.31,4.87,3.89,3.02,2.63],"r":[35.5,24.9,12.1,4.0,1.8,0.1,0.1,0.1,1.2,10.7,25.7,30.9],"tx":[16.6,16.7,17.7,19.4,21.8,24.5,26.5,27.4,26.7,24.7,21.6,18.3],"tn":[12.6,12.6,13.8,15.5,18.4,21.9,24.3,25.2,24.2,21.7,18.2,14.5],"h":[70.0,69.0,70.0,69.0,70.0,71.0,71.0,71.0,69.0,70.0,69.0,69.0],"w":[4.3,4.3,4.1,3.9,3.7,3.9,4.1,3.8,3.8,3.6,3.7,4.2],"s":[10.5,13.6,18.3,22.7,25.3,27.3,26.7,24.5,21.1,16.3,11.8,9.6]},{"id":"WMO306","ar":"مرسى مطروح","en":"MERSA MATRUH","g":"Matrouh","ga":"مطروح","lat":31.3253,"lon":27.2217,"el":30.0,"meas":1,"net":"EMA-SYNOPTIC","e":[2.56,2.96,3.44,3.99,4.5,5.11,5.45,5.26,4.79,3.79,2.99,2.64],"r":[41.7,27.8,12.4,4.2,2.3,0.1,0.1,0.1,1.3,10.4,23.6,39.1],"tx":[16.6,16.7,17.7,19.2,21.5,24.3,26.4,27.3,26.6,24.6,21.6,18.3],"tn":[12.8,12.8,13.9,15.6,18.4,21.8,24.2,25.1,24.1,21.7,18.2,14.6],"h":[69.0,70.0,72.0,73.0,75.0,76.0,76.0,74.0,71.0,70.0,69.0,69.0],"w":[5.4,5.3,4.9,4.4,4.0,4.3,4.6,4.3,4.2,4.0,4.3,5.2],"s":[10.4,13.4,18.0,22.1,24.7,26.5,26.2,24.4,20.7,15.8,11.6,9.5]},{"id":"WMO305","ar":"السلوم","en":"SALLUM PLATEAU","g":"Matrouh","ga":"مطروح","lat":31.5703,"lon":25.1317,"el":6.0,"meas":1,"net":"EMA-SYNOPTIC","e":[2.52,3.26,4.32,5.49,6.3,7.03,7.26,6.66,5.68,4.24,3.14,2.55],"r":[14.1,10.9,6.6,3.9,3.5,0.3,0.0,0.2,1.6,5.1,8.0,9.8],"tx":[16.4,17.5,20.4,23.6,27.0,30.0,31.6,31.8,30.2,26.8,22.2,18.0],"tn":[8.3,8.6,10.4,12.8,15.8,19.0,21.3,21.9,20.6,17.7,13.6,10.0],"h":[72.0,70.0,66.0,61.0,58.0,57.0,60.0,62.0,61.0,64.0,67.0,71.0],"w":[3.8,3.8,3.6,3.5,3.4,3.6,3.9,3.6,3.3,3.0,3.1,3.7],"s":[11.0,14.0,18.8,23.1,25.8,28.3,28.2,26.1,21.9,16.7,12.4,10.0]},{"id":"WMO62301","ar":"سيدي براني","en":"SIDI BARRANI","g":"Matrouh","ga":"مطروح","lat":31.6167,"lon":25.9,"el":25.11,"meas":1,"net":"EMA-SYNOPTIC","e":[2.68,3.03,3.51,4.08,4.55,5.05,5.33,5.24,4.88,3.95,3.18,2.81],"r":[49.5,26.6,11.9,5.4,2.6,0.2,0.1,0.2,1.6,11.0,27.2,42.3],"tx":[16.7,16.5,17.4,19.0,21.3,23.9,25.8,26.9,26.5,24.7,21.7,18.5],"tn":[13.6,13.4,14.4,16.2,19.0,22.3,24.8,25.7,24.7,22.3,18.8,15.5],"h":[70.0,69.0,67.0,64.0,64.0,65.0,67.0,67.0,64.0,65.0,67.0,70.0],"w":[4.1,4.2,3.8,3.7,3.4,3.5,3.8,3.6,3.4,3.2,3.4,4.0],"s":[11.0,14.0,18.8,23.1,25.8,28.3,28.2,26.1,21.9,16.7,12.4,10.0]},{"id":"WMO417","ar":"سيوة","en":"SIWA","g":"Matrouh","ga":"مطروح","lat":29.2,"lon":25.4833,"el":-13.26,"meas":1,"net":"EMA-SYNOPTIC","e":[2.62,3.57,5.07,6.82,7.93,8.58,8.48,7.76,6.51,4.71,3.22,2.48],"r":[2.8,3.6,2.2,0.6,0.5,0.0,0.0,0.0,0.0,0.3,0.6,2.1],"tx":[17.4,19.2,23.1,27.9,32.2,35.6,36.5,36.1,33.6,29.0,23.3,18.7],"tn":[6.7,7.9,10.9,14.7,18.5,21.4,22.7,23.0,21.1,17.4,12.0,8.1],"h":[61.0,54.0,45.0,35.0,31.0,31.0,33.0,35.0,40.0,47.0,56.0,62.0],"w":[2.7,2.8,3.0,3.1,3.0,3.0,2.9,2.8,2.6,2.4,2.3,2.6],"s":[13.9,17.0,21.5,25.2,27.4,29.3,28.9,26.9,23.3,19.0,15.0,12.8]},{"id":"WMO389","ar":"ملوي","en":"MALWY - AGRIMET","g":"Minya","ga":"المنيا","lat":27.7,"lon":30.75,"el":44.65,"meas":1,"net":"EMA-AGRIMET","e":[2.7,3.58,5.12,6.83,8.29,9.12,8.75,8.23,7.35,5.55,3.65,2.68],"r":[1.2,0.9,1.4,0.1,0.2,0.0,0.0,0.0,0.0,0.2,0.7,0.7],"tx":[18.8,20.7,24.6,29.6,33.9,36.3,37.0,36.8,34.6,30.8,25.2,20.4],"tn":[7.4,8.6,11.6,15.3,19.6,22.4,23.8,24.1,22.3,18.9,13.6,9.1],"h":[54.0,45.0,36.0,28.0,25.0,25.0,27.0,30.0,35.0,41.0,49.0,56.0],"w":[2.2,2.4,2.7,3.0,3.4,3.7,3.4,3.3,3.4,3.0,2.5,2.3],"s":[15.5,18.7,22.7,25.9,27.9,29.6,28.9,27.0,24.0,19.9,16.2,14.2]},{"id":"WMO387","ar":"المنيا","en":"MINYA","g":"Minya","ga":"المنيا","lat":28.0833,"lon":30.7333,"el":40.5,"meas":1,"net":"EMA-SYNOPTIC","e":[2.56,3.39,4.84,6.48,7.92,8.75,8.41,7.87,7.0,5.26,3.44,2.53],"r":[1.6,1.1,1.8,0.2,0.2,0.0,0.0,0.0,0.0,0.2,0.8,0.8],"tx":[19.4,21.2,24.9,29.6,34.0,36.5,37.2,37.0,35.0,31.2,25.6,20.9],"tn":[7.2,8.2,11.2,14.7,19.1,22.0,23.4,23.8,22.1,18.8,13.5,9.0],"h":[55.0,47.0,38.0,30.0,27.0,27.0,29.0,32.0,37.0,43.0,50.0,56.0],"w":[2.2,2.4,2.8,3.1,3.6,3.9,3.6,3.4,3.5,3.1,2.5,2.3],"s":[14.6,17.8,22.2,25.6,27.8,29.5,28.9,26.8,23.7,19.4,15.5,13.5]},{"id":"WMO360","ar":"شبين الكوم","en":"SHEBIN EL KOM","g":"Monufia","ga":"المنوفية","lat":30.6,"lon":31.0167,"el":13.85,"meas":0,"net":"EMA-SYNOPTIC","e":[2.39,3.06,4.23,5.59,6.69,7.27,6.99,6.4,5.63,4.3,3.02,2.37],"r":[7.6,7.6,6.1,2.2,0.9,0.2,0.2,0.3,0.4,2.8,4.9,4.5],"tx":[19.0,20.4,23.7,28.0,32.2,35.1,35.6,35.5,34.2,30.8,25.6,20.9],"tn":[8.8,9.2,10.8,13.2,16.3,19.3,21.2,21.8,20.7,18.2,14.4,10.7],"h":[64.0,60.0,55.0,48.0,44.0,44.0,46.0,49.0,52.0,57.0,61.0,64.0],"w":[2.4,2.4,2.7,2.9,3.0,3.1,2.8,2.6,2.6,2.5,2.4,2.4],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO432","ar":"الداخلة","en":"DAKHLA","g":"New Valley","ga":"الوادي الجديد","lat":25.5028,"lon":28.9725,"el":111.27,"meas":1,"net":"EMA-SYNOPTIC","e":[2.76,3.77,5.44,7.25,8.57,9.3,8.89,8.39,7.43,5.61,3.6,2.65],"r":[0.6,0.5,0.4,0.2,0.1,0.0,0.0,0.0,0.0,0.1,0.0,0.1],"tx":[19.4,21.9,26.3,31.7,35.7,37.8,38.2,38.0,35.5,31.3,25.2,20.6],"tn":[6.5,8.3,12.1,16.8,21.4,23.8,24.6,24.6,22.2,18.1,12.2,7.8],"h":[49.0,39.0,29.0,22.0,20.0,20.0,21.0,23.0,28.0,34.0,44.0,51.0],"w":[2.5,2.7,3.0,3.1,3.4,3.6,3.4,3.4,3.4,3.1,2.7,2.5],"s":[16.6,19.9,23.5,26.7,28.4,29.6,29.0,27.5,24.8,20.9,17.4,15.5]},{"id":"WMO423","ar":"الفرافرة","en":"FARAFRA","g":"New Valley","ga":"الوادي الجديد","lat":27.0583,"lon":27.9892,"el":92.1,"meas":0,"net":"EMA-SYNOPTIC","e":[2.85,3.8,5.35,7.09,8.4,9.11,8.95,8.44,7.38,5.51,3.63,2.72],"r":[0.6,0.8,1.2,0.2,0.2,0.0,0.0,0.0,0.0,0.2,0.3,0.3],"tx":[17.6,19.8,24.1,29.3,33.5,36.1,36.8,36.7,34.0,29.4,23.4,18.7],"tn":[6.8,8.4,11.8,16.0,20.2,23.1,24.4,24.4,22.0,18.0,12.6,8.2],"h":[54.0,45.0,35.0,27.0,24.0,24.0,25.0,27.0,33.0,40.0,49.0,56.0],"w":[2.4,2.6,2.8,2.9,3.1,3.2,3.1,3.0,3.0,2.7,2.4,2.4],"s":[15.2,18.6,22.8,26.1,28.0,29.6,29.2,27.4,24.2,20.1,16.2,14.2]},{"id":"WMO435","ar":"الخارجة","en":"KHARGA AGRIMET","g":"New Valley","ga":"الوادي الجديد","lat":25.4644,"lon":30.5425,"el":72.75,"meas":1,"net":"EMA-AGRIMET","e":[3.53,4.62,6.37,8.3,9.75,10.67,10.09,9.65,8.85,6.93,4.66,3.49],"r":[0.5,0.3,1.1,0.1,0.2,0.0,0.0,0.0,0.0,0.1,0.0,0.1],"tx":[19.7,22.1,26.4,31.6,35.6,37.6,38.1,37.9,35.6,31.8,25.7,21.0],"tn":[7.8,9.4,13.2,17.7,22.2,24.8,25.5,25.3,23.4,19.5,13.6,9.2],"h":[47.0,38.0,28.0,21.0,19.0,20.0,21.0,23.0,28.0,33.0,43.0,50.0],"w":[2.7,2.9,3.2,3.4,3.7,4.0,3.7,3.8,4.0,3.6,3.1,2.8],"s":[16.4,19.8,23.8,26.9,28.5,29.6,28.9,27.3,24.7,20.9,17.4,15.5]},{"id":"WMO425","ar":"شرق العوينات","en":"SHARK-EL-OUINAT","g":"New Valley","ga":"الوادي الجديد","lat":22.5833,"lon":28.7161,"el":273.81,"meas":0,"net":"EMA-SYNOPTIC","e":[3.79,4.91,6.66,8.52,9.82,10.39,9.7,9.62,9.24,7.57,5.03,3.77],"r":[0.1,0.3,0.1,0.0,0.1,0.0,0.0,0.1,0.0,0.0,0.0,0.0],"tx":[19.5,22.2,26.9,32.3,36.2,37.9,38.3,38.5,36.2,32.2,25.6,20.7],"tn":[6.5,8.4,12.6,17.4,22.0,24.2,24.8,25.4,23.2,19.4,12.7,7.9],"h":[41.0,32.0,23.0,17.0,16.0,16.0,18.0,19.0,22.0,27.0,37.0,44.0],"w":[2.8,2.9,3.0,3.2,3.4,3.6,3.3,3.5,3.9,3.7,3.1,2.9],"s":[18.1,21.2,24.5,27.2,28.0,29.1,28.9,27.3,25.1,21.9,18.6,17.1]},{"id":"WMO62454","ar":"بئر العبد","en":"BEAR EL ABD","g":"North Sinai","ga":"شمال سيناء","lat":30.9747,"lon":32.7589,"el":17.9,"meas":0,"net":"EMA-AGRIMET","e":[2.59,3.1,4.02,5.11,5.89,6.35,6.46,6.05,5.25,4.06,3.1,2.6],"r":[10.6,11.1,10.1,4.0,2.2,0.2,0.2,0.2,0.4,4.9,6.3,7.6],"tx":[18.0,18.9,21.2,24.2,27.3,29.8,31.6,31.7,30.0,27.4,23.5,19.7],"tn":[9.1,9.4,11.1,13.5,16.8,20.1,22.6,23.6,22.4,19.6,15.3,11.1],"h":[67.0,67.0,64.0,61.0,60.0,60.0,60.0,61.0,63.0,65.0,66.0,67.0],"w":[3.3,3.2,3.4,3.3,3.1,3.0,3.0,2.9,3.0,3.0,3.0,3.2],"s":[12.6,15.5,20.4,24.2,27.1,29.5,28.9,26.7,22.7,18.0,13.8,11.9]},{"id":"WMO337","ar":"العريش","en":"EL ARISH","g":"North Sinai","ga":"شمال سيناء","lat":31.0733,"lon":33.8358,"el":31.8,"meas":0,"net":"EMA-SYNOPTIC","e":[2.46,3.01,3.93,4.83,5.5,5.95,6.07,5.66,4.92,3.82,2.93,2.42],"r":[44.6,34.7,21.3,7.7,3.2,1.1,1.2,1.2,1.5,12.9,23.9,37.5],"tx":[17.2,18.2,20.6,23.2,25.9,28.6,30.4,30.5,29.1,26.8,22.9,18.9],"tn":[8.6,9.1,11.0,13.3,16.5,19.9,22.3,23.0,21.9,19.3,14.6,10.4],"h":[67.0,67.0,66.0,63.0,63.0,64.0,64.0,65.0,66.0,67.0,65.0,66.0],"w":[3.1,3.1,3.1,3.0,2.9,2.9,2.9,2.8,2.9,2.8,2.8,2.9],"s":[10.8,13.8,18.6,22.5,25.6,27.7,26.8,24.8,21.2,16.3,12.2,10.0]},{"id":"WMO336","ar":"العريش (زراعية)","en":"EL ARISH-AGRIMET","g":"North Sinai","ga":"شمال سيناء","lat":31.0886,"lon":33.8217,"el":17.0,"meas":0,"net":"EMA-AGRIMET","e":[2.46,3.01,3.93,4.83,5.5,5.95,6.07,5.66,4.92,3.82,2.93,2.42],"r":[44.6,34.7,21.3,7.7,3.2,1.1,1.2,1.2,1.5,12.9,23.9,37.5],"tx":[17.2,18.2,20.6,23.2,25.9,28.6,30.4,30.5,29.1,26.8,22.9,18.9],"tn":[8.6,9.1,11.0,13.3,16.5,19.9,22.3,23.0,21.9,19.3,14.6,10.4],"h":[67.0,67.0,66.0,63.0,63.0,64.0,64.0,65.0,66.0,67.0,65.0,66.0],"w":[3.1,3.1,3.1,3.0,2.9,2.9,2.9,2.8,2.9,2.8,2.8,2.9],"s":[10.8,13.8,18.6,22.5,25.6,27.7,26.8,24.8,21.2,16.3,12.2,10.0]},{"id":"WMO453","ar":"الحسنة","en":"EL HASANA","g":"North Sinai","ga":"شمال سيناء","lat":30.4658,"lon":33.7789,"el":226.0,"meas":0,"net":"EMA-SYNOPTIC","e":[2.33,3.09,4.28,5.69,6.77,7.29,7.29,6.67,5.49,4.04,2.89,2.26],"r":[6.3,7.1,7.0,2.1,1.5,0.2,0.2,0.3,0.5,2.5,2.7,3.9],"tx":[16.2,18.0,21.4,25.7,29.6,32.2,33.8,33.5,31.0,27.5,22.4,17.9],"tn":[7.5,8.2,10.3,12.9,16.1,18.7,20.7,21.2,19.9,17.2,12.9,9.0],"h":[66.0,64.0,61.0,54.0,51.0,52.0,53.0,57.0,63.0,65.0,64.0,65.0],"w":[2.6,2.7,2.8,2.9,2.9,2.9,2.8,2.7,2.8,2.5,2.3,2.4],"s":[12.9,16.1,21.0,24.9,27.9,30.3,29.5,27.0,23.1,18.4,14.3,12.1]},{"id":"WMO452","ar":"نخل","en":"NEKHEL","g":"North Sinai","ga":"شمال سيناء","lat":29.9144,"lon":33.7408,"el":403.0,"meas":0,"net":"EMA-SYNOPTIC","e":[2.29,3.1,4.38,5.89,7.03,7.55,7.52,6.87,5.61,4.08,2.89,2.22],"r":[5.1,5.9,5.6,1.4,1.2,0.1,0.2,0.2,0.4,1.9,2.2,2.8],"tx":[15.6,17.5,21.2,25.7,29.8,32.4,33.9,33.5,30.8,27.2,21.9,17.2],"tn":[5.1,6.0,8.5,11.3,14.7,17.3,19.3,19.7,18.1,15.3,10.5,6.5],"h":[64.0,59.0,55.0,47.0,44.0,45.0,46.0,51.0,58.0,62.0,61.0,63.0],"w":[2.6,2.7,2.9,2.9,3.0,3.0,2.8,2.8,2.9,2.6,2.4,2.4],"s":[13.8,17.2,22.0,25.7,28.1,30.6,29.8,27.6,23.9,19.2,15.3,13.1]},{"id":"WMO335","ar":"رفح","en":"RAFAH-AGRIMET","g":"North Sinai","ga":"شمال سيناء","lat":31.2092,"lon":34.2056,"el":75.0,"meas":0,"net":"EMA-AGRIMET","e":[2.13,2.51,3.36,4.44,5.24,5.7,5.87,5.6,4.93,3.82,2.97,2.31],"r":[36.5,28.8,20.3,8.5,4.1,1.2,1.2,1.1,1.7,10.4,16.7,24.0],"tx":[16.7,17.2,19.4,22.4,25.3,27.6,29.3,29.9,29.0,26.8,22.9,18.7],"tn":[10.0,10.2,11.9,14.5,17.9,21.4,23.9,24.7,23.4,20.4,16.0,12.0],"h":[69.0,68.0,65.0,58.0,55.0,57.0,59.0,62.0,64.0,65.0,64.0,67.0],"w":[2.4,2.4,2.5,2.5,2.6,2.6,2.5,2.4,2.5,2.3,2.3,2.3],"s":[11.0,14.0,18.8,22.9,26.0,27.8,27.2,25.1,21.4,16.6,12.5,10.4]},{"id":"WMO456","ar":"طابا","en":"TABA","g":"North Sinai","ga":"شمال سيناء","lat":29.5878,"lon":34.7781,"el":749.85,"meas":0,"net":"EMA-SYNOPTIC","e":[2.36,3.25,4.7,6.4,7.81,8.75,8.72,8.2,6.76,4.87,3.27,2.4],"r":[10.4,8.6,8.5,3.1,2.6,0.1,0.1,0.1,0.6,5.4,3.6,4.9],"tx":[14.0,15.9,19.8,24.7,29.1,31.7,33.1,32.9,30.7,26.8,20.8,15.9],"tn":[4.0,5.1,7.6,10.7,14.0,15.8,17.6,18.0,16.4,14.1,9.6,5.5],"h":[58.0,53.0,47.0,38.0,34.0,36.0,37.0,41.0,46.0,48.0,51.0,56.0],"w":[2.6,2.7,2.9,2.9,3.0,3.3,3.1,3.2,3.1,2.6,2.5,2.5],"s":[13.9,17.3,22.0,25.7,27.7,30.2,29.2,27.1,23.8,19.2,15.4,13.2]},{"id":"WMO332","ar":"بورسعيد (الجامل)","en":"PORT SAID/EL GAMIL","g":"Port Said","ga":"بورسعيد","lat":31.2789,"lon":32.2378,"el":6.1,"meas":1,"net":"EMA-SYNOPTIC","e":[2.53,2.72,3.31,4.01,4.64,5.25,5.48,5.3,4.87,4.01,3.22,2.7],"r":[20.6,18.2,11.2,4.6,2.0,0.4,0.5,0.6,0.8,6.7,12.6,14.6],"tx":[16.7,16.4,17.6,19.4,21.9,24.7,26.8,27.6,26.8,25.0,21.9,18.6],"tn":[13.5,13.5,14.8,16.8,19.7,22.7,24.7,25.6,24.9,22.9,19.5,15.6],"h":[69.0,72.0,74.0,77.0,81.0,82.0,81.0,79.0,75.0,73.0,70.0,69.0],"w":[5.0,4.8,4.7,4.4,4.0,3.9,4.0,3.8,4.0,4.1,4.5,4.9],"s":[11.0,13.8,18.4,22.5,25.5,27.5,26.7,24.6,21.2,16.4,12.2,10.1]},{"id":"WMO369","ar":"بهتيم","en":"BAHTIM AGRIMET","g":"Qalyubia","ga":"القليوبية","lat":30.1433,"lon":31.255,"el":16.98,"meas":0,"net":"EMA-AGRIMET","e":[2.4,3.12,4.35,5.77,6.9,7.43,7.12,6.56,5.74,4.35,3.02,2.34],"r":[4.9,5.0,5.2,1.1,0.7,0.1,0.2,0.3,0.3,1.3,2.7,2.7],"tx":[19.4,20.9,24.2,28.6,32.9,35.7,36.4,36.2,34.5,30.9,25.7,21.1],"tn":[8.4,9.0,10.9,13.6,17.0,19.8,21.6,22.3,21.1,18.4,14.2,10.2],"h":[62.0,57.0,52.0,44.0,40.0,40.0,42.0,45.0,50.0,55.0,60.0,63.0],"w":[2.5,2.5,2.8,3.1,3.3,3.3,3.1,2.9,3.0,2.8,2.5,2.5],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"WMO403","ar":"جنوب الوادي (قنا)","en":"SOUTH OF VALLEY UNIVERSITY","g":"Qena","ga":"قنا","lat":26.2003,"lon":32.7467,"el":77.3,"meas":0,"net":"EMA-SYNOPTIC","e":[3.19,4.25,5.88,7.67,8.96,10.08,9.68,9.3,7.98,5.73,3.99,3.12],"r":[1.2,0.6,1.2,0.2,0.4,0.0,0.0,0.0,0.0,0.3,1.0,0.8],"tx":[21.2,23.5,27.8,33.0,37.4,39.8,40.2,40.1,38.3,34.5,28.1,23.1],"tn":[8.8,10.5,14.0,18.4,22.8,25.5,26.7,26.6,24.4,20.7,14.9,10.4],"h":[46.0,37.0,28.0,21.0,18.0,18.0,20.0,21.0,25.0,31.0,40.0,47.0],"w":[2.3,2.5,2.7,2.9,3.0,3.4,3.2,3.3,3.1,2.5,2.3,2.2],"s":[15.8,19.3,23.3,26.4,27.9,29.4,28.5,26.8,24.1,20.2,16.9,14.9]},{"id":"WMO463","ar":"الغردقة","en":"HURGUADA","g":"Red Sea","ga":"البحر الأحمر","lat":27.1786,"lon":33.8008,"el":14.1,"meas":1,"net":"EMA-SYNOPTIC","e":[4.15,5.05,6.39,7.99,9.5,10.94,10.8,10.59,9.12,6.92,5.14,4.23],"r":[2.0,0.9,1.6,0.3,0.4,0.0,0.0,0.0,0.1,2.3,1.2,1.3],"tx":[20.5,21.8,24.4,27.9,31.6,34.1,35.2,35.4,33.4,30.4,26.0,22.2],"tn":[12.5,13.3,15.7,19.2,23.0,25.7,27.5,27.7,25.5,22.5,18.2,14.2],"h":[55.0,50.0,44.0,37.0,33.0,32.0,33.0,35.0,41.0,47.0,53.0,56.0],"w":[3.7,3.8,4.0,3.9,4.1,4.8,4.3,4.7,4.8,3.9,3.5,3.6],"s":[15.1,18.4,22.5,25.4,27.1,29.1,28.2,26.8,23.8,19.7,16.1,14.1]},{"id":"WMO464","ar":"الغردقة (رصد التلوث)","en":"HURGUADA POLLUTION","g":"Red Sea","ga":"البحر الأحمر","lat":27.2856,"lon":33.7478,"el":6.5,"meas":0,"net":"EMA-AGRIMET","e":[3.76,4.66,6.01,7.63,9.15,10.56,10.43,10.18,8.67,6.5,4.72,3.82],"r":[2.0,0.9,1.6,0.3,0.4,0.0,0.0,0.0,0.1,2.3,1.2,1.3],"tx":[20.4,21.6,24.3,27.9,31.7,34.2,35.4,35.6,33.5,30.4,26.0,22.1],"tn":[11.5,12.5,15.0,18.6,22.5,25.2,27.1,27.2,24.9,21.8,17.4,13.3],"h":[57.0,54.0,52.0,48.0,45.0,45.0,46.0,48.0,52.0,56.0,56.0,57.0],"w":[4.7,4.8,4.9,4.7,4.9,5.6,5.4,5.9,5.9,5.0,4.5,4.6],"s":[15.1,18.4,22.5,25.4,27.1,29.1,28.2,26.8,23.8,19.7,16.1,14.1]},{"id":"WMO465","ar":"القصير","en":"KOSSEIR","g":"Red Sea","ga":"البحر الأحمر","lat":26.1356,"lon":34.2583,"el":10.8,"meas":0,"net":"EMA-SYNOPTIC","e":[3.86,4.66,5.73,6.91,8.0,9.01,8.6,8.44,7.54,5.86,4.6,3.91],"r":[2.2,0.4,0.5,0.1,0.2,0.0,0.0,0.0,0.0,1.4,1.6,1.6],"tx":[20.5,21.5,23.6,26.5,29.7,31.9,33.1,33.5,31.7,29.2,25.6,22.1],"tn":[14.0,14.8,17.1,20.2,23.8,26.3,27.7,28.2,26.4,23.6,19.6,15.8],"h":[56.0,53.0,51.0,47.0,44.0,43.0,43.0,45.0,50.0,57.0,57.0,56.0],"w":[4.2,4.2,4.2,3.9,3.9,4.3,3.8,4.2,4.4,3.9,3.9,4.1],"s":[14.6,17.8,21.6,24.3,25.7,27.1,26.3,24.9,22.0,18.4,15.5,13.7]},{"id":"WMO476","ar":"شلاتين","en":"SHALATIN","g":"Red Sea","ga":"البحر الأحمر","lat":23.1308,"lon":35.5842,"el":21.44,"meas":0,"net":"EMA-SYNOPTIC","e":[4.27,4.93,5.93,7.11,8.17,9.02,9.21,8.89,7.65,5.72,4.5,4.16],"r":[1.2,0.3,0.3,0.2,0.3,0.0,0.2,0.2,0.1,1.7,4.7,0.9],"tx":[24.3,25.6,28.4,31.9,35.6,38.3,40.0,40.0,37.5,33.3,29.1,25.9],"tn":[12.9,13.3,14.9,17.8,20.9,22.9,24.9,25.6,23.7,21.2,17.8,14.5],"h":[59.0,57.0,54.0,50.0,44.0,39.0,40.0,42.0,48.0,59.0,62.0,60.0],"w":[3.6,3.5,3.4,3.2,3.1,3.3,3.0,3.0,3.2,3.0,3.2,3.5],"s":[16.2,19.3,22.8,25.5,26.5,27.9,27.1,25.2,23.2,20.0,17.1,15.3]},{"id":"FAO-BILBEIS","ar":"بلبيس","en":"BILBEIS","g":"Sharqia","ga":"الشرقية","lat":30.4,"lon":31.58,"el":20.0,"meas":1,"net":"FAO-AGROMET","e":[2.4,3.06,4.21,5.59,6.67,7.22,6.95,6.36,5.57,4.24,3.0,2.37],"r":[6.0,6.4,5.7,1.7,0.8,0.1,0.2,0.4,0.4,1.9,3.6,3.8],"tx":[19.3,20.6,24.0,28.3,32.6,35.5,36.1,35.9,34.4,31.0,25.8,21.1],"tn":[8.4,8.8,10.6,13.2,16.5,19.5,21.4,22.1,20.9,18.2,14.1,10.3],"h":[63.0,60.0,55.0,49.0,45.0,43.0,44.0,48.0,53.0,58.0,61.0,63.0],"w":[2.4,2.4,2.6,2.7,2.8,2.8,2.6,2.4,2.4,2.3,2.3,2.3],"s":[12.4,15.2,19.8,23.6,26.7,28.5,27.8,25.6,22.6,17.9,13.6,11.5]},{"id":"FAO-SHANDAWEEL","ar":"شندويل","en":"SHANDAWEEL","g":"Sohag","ga":"سوهاج","lat":26.43,"lon":31.63,"el":60.0,"meas":1,"net":"FAO-AGROMET","e":[3.38,4.35,5.98,7.82,9.27,10.37,10.02,9.65,8.64,6.59,4.52,3.41],"r":[1.0,0.6,1.8,0.2,0.2,0.0,0.0,0.0,0.1,0.2,0.5,0.1],"tx":[19.5,21.6,25.7,31.0,35.4,37.6,38.1,37.9,36.0,32.3,26.3,21.2],"tn":[8.2,9.6,12.9,17.0,21.4,24.1,25.1,25.2,23.3,19.8,14.3,9.8],"h":[46.0,38.0,29.0,22.0,19.0,19.0,21.0,23.0,27.0,32.0,40.0,47.0],"w":[2.4,2.6,2.9,3.2,3.5,3.9,3.6,3.5,3.5,2.9,2.6,2.5],"s":[16.0,19.4,23.3,26.4,28.1,29.5,28.6,26.8,24.1,20.2,16.9,14.9]},{"id":"WMO398","ar":"مطار سوهاج","en":"SHOAG AIRPORT","g":"Sohag","ga":"سوهاج","lat":26.3428,"lon":31.7428,"el":70.12,"meas":0,"net":"EMA-SYNOPTIC","e":[3.3,4.28,5.9,7.68,9.05,10.23,9.91,9.6,8.57,6.46,4.43,3.34],"r":[1.0,0.5,1.4,0.1,0.2,0.0,0.0,0.0,0.1,0.2,1.0,0.3],"tx":[20.2,22.4,26.6,32.0,36.4,38.6,39.0,38.8,36.9,33.2,27.0,22.0],"tn":[8.5,9.8,13.1,17.3,21.8,24.5,25.7,25.7,23.7,20.2,14.6,10.2],"h":[46.0,38.0,29.0,22.0,19.0,19.0,21.0,23.0,27.0,32.0,40.0,47.0],"w":[2.4,2.6,2.9,3.2,3.5,3.9,3.6,3.5,3.5,2.9,2.6,2.5],"s":[16.0,19.4,23.3,26.4,28.1,29.5,28.6,26.8,24.1,20.2,16.9,14.9]},{"id":"FAO-SOHAG","ar":"سوهاج","en":"SOHAG","g":"Sohag","ga":"سوهاج","lat":26.56,"lon":31.7,"el":61.0,"meas":1,"net":"FAO-AGROMET","e":[3.07,3.93,5.44,7.16,8.55,9.62,9.35,9.01,8.07,6.1,4.17,3.12],"r":[1.1,0.7,1.9,0.1,0.2,0.0,0.0,0.0,0.0,0.2,0.6,0.2],"tx":[20.3,22.2,26.2,31.5,36.1,38.4,39.0,38.9,37.0,33.3,27.2,22.1],"tn":[8.2,9.3,12.4,16.4,20.9,23.8,25.1,25.2,23.3,19.7,14.3,9.8],"h":[46.0,38.0,29.0,22.0,19.0,19.0,21.0,23.0,27.0,32.0,40.0,47.0],"w":[2.4,2.6,2.9,3.2,3.5,3.9,3.6,3.5,3.5,2.9,2.6,2.5],"s":[16.0,19.4,23.3,26.4,28.1,29.5,28.6,26.8,24.1,20.2,16.9,14.9]},{"id":"WMO458","ar":"أبورديس","en":"ABURDEES","g":"South Sinai","ga":"جنوب سيناء","lat":28.9106,"lon":33.1956,"el":7.69,"meas":0,"net":"EMA-SYNOPTIC","e":[2.92,3.47,4.54,5.86,6.98,7.87,7.94,7.69,6.72,5.16,3.86,3.05],"r":[6.7,5.5,5.4,0.4,0.3,0.0,0.0,0.0,0.0,0.5,2.0,4.0],"tx":[18.3,19.0,21.3,24.5,27.7,30.2,31.3,31.6,30.2,27.4,23.6,20.0],"tn":[13.9,14.3,16.0,18.7,21.8,24.1,25.9,26.4,25.1,22.8,19.1,15.6],"h":[56.0,52.0,48.0,41.0,38.0,38.0,40.0,42.0,47.0,51.0,52.0,56.0],"w":[3.2,3.2,3.6,3.6,3.7,4.3,3.9,4.2,4.5,3.9,3.4,3.2],"s":[14.7,18.1,22.6,25.8,27.9,30.0,29.1,27.2,24.0,19.6,16.0,13.9]},{"id":"WMO467","ar":"دهب","en":"DAHAB","g":"South Sinai","ga":"جنوب سيناء","lat":28.4919,"lon":34.5006,"el":19.3,"meas":0,"net":"EMA-SYNOPTIC","e":[3.82,4.71,6.16,7.74,9.16,10.6,10.07,9.94,8.94,6.69,4.91,3.94],"r":[5.8,3.9,3.6,0.8,0.4,0.0,0.0,0.0,0.0,1.6,2.7,3.2],"tx":[19.8,21.0,23.9,27.8,31.7,34.3,35.5,35.6,33.7,30.3,25.5,21.5],"tn":[12.6,13.7,16.4,20.0,23.9,26.6,28.2,28.7,26.8,23.6,18.8,14.5],"h":[52.0,47.0,40.0,32.0,29.0,28.0,29.0,32.0,37.0,41.0,47.0,52.0],"w":[3.3,3.5,3.8,3.8,4.0,4.6,3.9,4.2,4.5,3.7,3.4,3.3],"s":[14.5,18.0,22.4,25.7,27.5,29.9,29.1,27.3,23.9,19.5,15.7,13.7]},{"id":"WMO459","ar":"الطور","en":"EL TOR","g":"South Sinai","ga":"جنوب سيناء","lat":28.2089,"lon":33.6456,"el":14.0,"meas":0,"net":"EMA-SYNOPTIC","e":[3.0,3.97,5.63,7.55,9.23,10.7,10.42,9.84,8.2,5.73,3.9,3.01],"r":[5.2,2.9,4.1,0.2,0.1,0.0,0.0,0.0,0.0,0.3,1.0,2.4],"tx":[20.2,21.8,25.2,29.6,33.6,36.1,37.0,36.8,34.7,31.2,26.2,21.9],"tn":[11.2,12.1,14.6,18.1,21.9,24.6,26.3,26.4,24.2,20.9,16.6,12.8],"h":[54.0,51.0,48.0,42.0,39.0,39.0,41.0,43.0,47.0,50.0,51.0,54.0],"w":[3.8,4.0,4.1,4.0,4.0,4.6,4.4,4.8,4.6,3.8,3.5,3.7],"s":[14.7,18.1,22.6,25.8,27.9,30.0,29.1,27.2,24.0,19.6,16.0,13.9]},{"id":"WMO455","ar":"رأس سدر","en":"RAS SEDR","g":"South Sinai","ga":"جنوب سيناء","lat":29.5844,"lon":32.7175,"el":16.3,"meas":0,"net":"EMA-SYNOPTIC","e":[2.67,3.26,4.34,5.76,6.97,7.82,7.92,7.52,6.44,4.82,3.48,2.73],"r":[5.8,5.7,5.8,1.1,0.9,0.2,0.2,0.2,0.6,2.4,4.0,4.2],"tx":[17.7,18.4,20.8,24.4,28.1,30.9,32.5,32.6,30.8,27.7,23.4,19.6],"tn":[11.9,12.3,13.9,16.5,19.6,22.2,24.2,24.8,23.3,20.9,17.2,13.7],"h":[63.0,59.0,56.0,49.0,47.0,47.0,48.0,52.0,57.0,61.0,62.0,63.0],"w":[3.2,3.2,3.3,3.3,3.4,3.7,3.5,3.5,3.9,3.6,3.2,3.2],"s":[13.9,17.1,21.8,25.5,27.9,29.9,29.2,26.9,23.5,19.2,15.2,13.0]},{"id":"WMO457","ar":"سانت كاترين","en":"SANT KATREIN","g":"South Sinai","ga":"جنوب سيناء","lat":28.6853,"lon":34.0625,"el":1350.0,"meas":0,"net":"EMA-SYNOPTIC","e":[2.34,3.15,4.46,5.99,7.07,7.74,7.45,7.03,6.06,4.47,3.04,2.38],"r":[8.1,6.6,7.5,3.6,4.7,0.2,0.5,0.3,0.4,6.0,3.6,3.3],"tx":[12.6,14.3,18.2,23.2,27.3,30.4,31.6,31.9,30.0,25.7,19.3,14.8],"tn":[1.1,2.4,5.6,9.8,13.7,15.9,17.6,17.8,16.2,12.9,7.2,2.9],"h":[52.0,47.0,40.0,32.0,29.0,28.0,29.0,32.0,37.0,41.0,47.0,52.0],"w":[3.3,3.5,3.8,3.8,4.0,4.6,3.9,4.2,4.5,3.7,3.4,3.3],"s":[14.5,18.0,22.4,25.7,27.5,29.9,29.1,27.3,23.9,19.5,15.7,13.7]},{"id":"WMO460","ar":"شرم الشيخ","en":"SHARM EL SHEIKH","g":"South Sinai","ga":"جنوب سيناء","lat":27.9786,"lon":34.3933,"el":51.0,"meas":0,"net":"EMA-SYNOPTIC","e":[3.08,3.97,5.31,6.76,7.81,8.57,7.89,7.46,6.72,5.07,3.71,3.04],"r":[5.1,4.2,4.1,1.5,0.8,0.0,0.0,0.0,0.1,1.7,3.1,2.7],"tx":[20.1,21.7,25.1,29.6,33.8,36.6,37.4,37.4,35.6,31.7,26.1,21.9],"tn":[11.1,12.3,15.3,18.9,22.7,25.2,26.3,26.7,25.4,21.9,16.7,12.6],"h":[49.0,47.0,44.0,38.0,35.0,33.0,35.0,37.0,40.0,44.0,47.0,49.0],"w":[3.6,3.7,3.7,3.4,3.4,3.6,3.2,3.3,3.7,3.5,3.6,3.6],"s":[14.7,17.9,22.2,25.1,26.6,28.4,27.7,26.2,23.3,19.1,15.8,13.8]},{"id":"WMO450","ar":"السويس","en":"EL-SUEZ","g":"Suez","ga":"السويس","lat":29.8667,"lon":32.4667,"el":3.6,"meas":0,"net":"EMA-SYNOPTIC","e":[2.33,3.06,4.27,5.7,6.88,7.62,7.64,7.08,5.88,4.25,2.95,2.27],"r":[4.5,5.0,5.1,1.1,0.8,0.1,0.1,0.1,0.3,1.8,2.6,2.7],"tx":[16.5,17.9,21.2,25.6,29.8,32.7,34.2,33.9,31.4,27.5,22.6,18.2],"tn":[9.5,10.3,12.1,14.7,17.8,20.2,22.3,22.9,21.3,18.8,14.8,11.2],"h":[62.0,59.0,55.0,48.0,45.0,45.0,46.0,50.0,56.0,60.0,61.0,63.0],"w":[2.6,2.7,3.0,3.1,3.2,3.3,3.0,3.0,3.2,3.0,2.7,2.6],"s":[13.9,17.1,21.8,25.5,27.9,29.9,29.2,26.9,23.5,19.2,15.2,13.0]}];
+var CROPS = [{"ar":"موالح ٧٠٪ ظل","kc":[0.7,0.65,0.7],"st":[60,90,120,95],"pm":1,"g":"fruits","n":""},{"ar":"موالح ٥٠٪ ظل","kc":[0.65,0.6,0.65],"st":[60,90,120,95],"pm":1,"g":"fruits","n":""},{"ar":"موالح ٢٠٪ ظل","kc":[0.5,0.45,0.55],"st":[60,90,120,95],"pm":1,"g":"fruits","n":""},{"ar":"موالح مع حشائش ٧٠٪","kc":[0.75,0.7,0.75],"st":[60,90,120,95],"pm":1,"g":"fruits","n":""},{"ar":"زيتون","kc":[0.65,0.7,0.7],"st":[30,90,60,90],"pm":3,"g":"fruits","n":""},{"ar":"نخيل بلح","kc":[0.9,0.95,0.95],"st":[30,60,200,75],"pm":1,"g":"fruits","n":""},{"ar":"عنب مائدة","kc":[0.3,0.85,0.45],"st":[20,40,120,60],"pm":3,"g":"fruits","n":""},{"ar":"عنب نبيذ","kc":[0.3,0.7,0.45],"st":[20,40,120,60],"pm":3,"g":"fruits","n":""},{"ar":"موز سنة أولى","kc":[0.5,1.1,1.0],"st":[120,90,120,60],"pm":3,"g":"fruits","n":""},{"ar":"موز سنة تانية","kc":[1.0,1.2,1.1],"st":[120,60,180,5],"pm":2,"g":"fruits","n":""},{"ar":"مشمش/خوخ","kc":[0.45,0.9,0.65],"st":[20,70,90,30],"pm":3,"g":"fruits","n":""},{"ar":"تفاح/كمثرى","kc":[0.45,0.95,0.7],"st":[20,70,90,30],"pm":3,"g":"fruits","n":""},{"ar":"لوز","kc":[0.4,0.9,0.65],"st":[20,70,90,30],"pm":3,"g":"fruits","n":""},{"ar":"أفوكادو","kc":[0.6,0.85,0.75],"st":[30,60,180,95],"pm":1,"g":"fruits","n":""},{"ar":"فستق","kc":[0.4,1.1,0.45],"st":[20,60,30,40],"pm":2,"g":"fruits","n":""},{"ar":"جوافة/مانجو (Kc تقديري)","kc":[0.6,0.85,0.85],"st":[60,90,150,65],"pm":1,"g":"fruits","n":"تقديري"},{"ar":"فراولة","kc":[0.4,0.85,0.75],"st":[30,30,120,60],"pm":10,"g":"veg","n":""},{"ar":"طماطم","kc":[0.6,1.15,0.7],"st":[35,45,70,30],"pm":10,"g":"veg","n":""},{"ar":"بطاطس","kc":[0.5,1.15,0.75],"st":[25,30,30,30],"pm":1,"g":"veg","n":""},{"ar":"بصل جاف","kc":[0.7,1.05,0.75],"st":[20,35,110,45],"pm":10,"g":"veg","n":""},{"ar":"بصل أخضر","kc":[0.7,1.0,1.0],"st":[20,45,20,10],"pm":10,"g":"veg","n":""},{"ar":"ثوم","kc":[0.7,1.0,0.7],"st":[20,35,110,45],"pm":10,"g":"veg","n":""},{"ar":"فلفل رومي","kc":[0.6,1.05,0.9],"st":[30,40,110,30],"pm":10,"g":"veg","n":""},{"ar":"باذنجان","kc":[0.6,1.05,0.9],"st":[30,40,40,20],"pm":10,"g":"veg","n":""},{"ar":"خيار","kc":[0.6,1.0,0.75],"st":[25,35,50,20],"pm":11,"g":"veg","n":""},{"ar":"كوسة","kc":[0.5,0.95,0.75],"st":[25,35,25,15],"pm":4,"g":"veg","n":""},{"ar":"بطيخ","kc":[0.4,1.0,0.75],"st":[20,30,30,30],"pm":4,"g":"veg","n":""},{"ar":"شمام/كنتالوب","kc":[0.5,0.85,0.6],"st":[30,45,35,10],"pm":1,"g":"veg","n":""},{"ar":"خس","kc":[0.7,1.0,0.95],"st":[30,40,25,10],"pm":11,"g":"veg","n":""},{"ar":"سبانخ","kc":[0.7,1.0,0.95],"st":[20,30,40,10],"pm":11,"g":"veg","n":""},{"ar":"جزر","kc":[0.7,1.05,0.95],"st":[30,40,60,20],"pm":2,"g":"veg","n":""},{"ar":"كرنب","kc":[0.7,1.05,0.95],"st":[40,60,50,15],"pm":9,"g":"veg","n":""},{"ar":"قرنبيط","kc":[0.7,1.05,0.95],"st":[35,50,40,15],"pm":9,"g":"veg","n":""},{"ar":"فاصوليا خضراء","kc":[0.5,1.05,0.9],"st":[15,25,25,10],"pm":9,"g":"veg","n":""},{"ar":"فاصوليا جافة","kc":[0.4,1.15,0.35],"st":[25,25,30,20],"pm":6,"g":"veg","n":""},{"ar":"فول بلدي","kc":[0.5,1.15,0.3],"st":[20,30,35,15],"pm":3,"g":"veg","n":""},{"ar":"بسلة خضراء","kc":[0.5,1.15,1.1],"st":[20,30,35,15],"pm":3,"g":"veg","n":""},{"ar":"عدس","kc":[0.4,1.1,0.3],"st":[25,35,70,40],"pm":10,"g":"veg","n":""},{"ar":"بامية (Kc تقديري)","kc":[0.4,1.05,0.75],"st":[25,35,45,20],"pm":4,"g":"veg","n":"تقديري"},{"ar":"قمح","kc":[0.3,1.15,0.3],"st":[20,50,60,30],"pm":11,"g":"field","n":""},{"ar":"شعير","kc":[0.3,1.15,0.25],"st":[20,50,60,30],"pm":11,"g":"field","n":""},{"ar":"ذرة شامية","kc":[0.3,1.2,0.6],"st":[25,40,45,30],"pm":6,"g":"field","n":""},{"ar":"ذرة سكرية","kc":[0.3,1.15,1.05],"st":[20,25,25,10],"pm":5,"g":"field","n":""},{"ar":"أرز","kc":[1.05,1.2,0.9],"st":[30,30,60,30],"pm":5,"g":"field","n":""},{"ar":"قطن","kc":[0.35,1.15,0.7],"st":[30,50,60,55],"pm":3,"g":"field","n":""},{"ar":"بنجر سكر","kc":[0.35,1.2,0.7],"st":[45,75,80,30],"pm":11,"g":"field","n":""},{"ar":"قصب سكر","kc":[0.4,1.25,0.75],"st":[35,60,190,80],"pm":3,"g":"field","n":""},{"ar":"فول سوداني","kc":[0.4,1.15,0.6],"st":[35,45,35,25],"pm":5,"g":"field","n":""},{"ar":"سمسم","kc":[0.35,1.1,0.25],"st":[20,30,40,20],"pm":6,"g":"field","n":""},{"ar":"عباد الشمس","kc":[0.35,1.05,0.35],"st":[25,35,45,25],"pm":4,"g":"field","n":""},{"ar":"سورجم","kc":[0.3,1.05,0.55],"st":[20,35,45,30],"pm":4,"g":"field","n":""},{"ar":"كتان","kc":[0.35,1.1,0.25],"st":[25,35,50,40],"pm":11,"g":"field","n":""},{"ar":"برسيم (حش متكرر)","kc":[0.4,0.9,0.85],"st":[30,30,240,65],"pm":10,"g":"forage","n":""},{"ar":"برسيم (حشات منفصلة)","kc":[0.4,1.15,1.1],"st":[30,30,240,65],"pm":10,"g":"forage","n":""},{"ar":"ألفالفا","kc":[0.4,0.95,0.9],"st":[30,30,240,65],"pm":3,"g":"forage","n":""},{"ar":"سودان جراس","kc":[0.5,0.9,0.85],"st":[25,25,15,10],"pm":4,"g":"forage","n":""},{"ar":"مراعي","kc":[0.4,0.85,0.85],"st":[30,30,240,65],"pm":3,"g":"forage","n":""}];
+var MM3_PER_FEDDAN = 4.2;
+var MONTH_DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+var MONTH_AR = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+var GROUPS = { fruits: "فاكهة", veg: "خضروات", field: "محاصيل حقلية", forage: "أعلاف" };
+var DEFAULT_STATION = "POINT-WADI-EL-NATRUN";
+var KEY = "irr_general_v1";
+
+var state = { station: DEFAULT_STATION, distKm: null, pickerOpen: false };
+var ecUnit = "ppm";
+var lastRows = [];
+
+function $(id) { return document.getElementById(id); }
+function nf(x, d) {
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  d = d === undefined ? 1 : d;
+  return Number(x).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+}
+
+/* ---------- core: FAO-56 ---------- */
+function kcAtDay(crop, day) {
+  var k = crop.kc, s = crop.st;
+  var li = s[0], ld = s[1], lm = s[2], ll = s[3];
+  if (day <= li) return k[0];
+  if (day <= li + ld) return k[0] + (day - li) / ld * (k[1] - k[0]);
+  if (day <= li + ld + lm) return k[1];
+  var f = Math.min(1, (day - li - ld - lm) / ll);
+  return k[1] + f * (k[2] - k[1]);
+}
+
+function stageName(crop, day) {
+  var s = crop.st, li = s[0], ld = s[1], lm = s[2];
+  if (day <= li) return "بداية";
+  if (day <= li + ld) return "نمو";
+  if (day <= li + ld + lm) return "منتصف";
+  return "آخر الموسم";
+}
+
+function leachingFraction(ecw, ece) {
+  if (!(ecw > 0) || !(ece > 0)) return 0;
+  var lr = ecw / (5 * ece - ecw);
+  if (!isFinite(lr) || lr < 0) return 0;
+  return Math.min(lr, 0.6);
+}
+
+function effectiveRain(pmm) {
+  if (!(pmm > 0)) return 0;
+  if (pmm <= 250) return pmm * (125 - 0.2 * pmm) / 125;
+  return 125 + 0.1 * pmm;
+}
+
+function simulate(o) {
+  var crop = o.crop, eto = o.eto, rain = o.rain;
+  var L = crop.st[0] + crop.st[1] + crop.st[2] + crop.st[3];
+  var lr = leachingFraction(o.ecw, o.ece);
+  var eff = o.eff > 0 ? Math.max(0.3, Math.min(1, o.eff)) : 0;
+  var denom = eff > 0 ? (1 - lr) * eff : 0;
+  var startUTC = Date.UTC(o.plantDate.getFullYear(), o.plantDate.getMonth(), o.plantDate.getDate());
+  var buckets = {}, order = [];
+  for (var i = 0; i < L; i++) {
+    var d = new Date(startUTC + i * 86400000);
+    var m = d.getUTCMonth(), y = d.getUTCFullYear();
+    var key = y + "-" + m;
+    if (!buckets[key]) { buckets[key] = { m: m, y: y, days: 0, kcSum: 0 }; order.push(key); }
+    var b = buckets[key];
+    var kc = o.kcOverride ? o.kcOverride : kcAtDay(crop, i + 1);
+    b.days++; b.kcSum += kc;
+  }
+  var rows = [], tNet = 0, tGross = 0, tEtc = 0, tDays = 0;
+  for (var j = 0; j < order.length; j++) {
+    var b2 = buckets[order[j]], m2 = b2.m;
+    var kcAvg = b2.kcSum / b2.days;
+    var etoM = eto[m2], rainM = rain[m2];
+    var etcMM = kcAvg * etoM;
+    var rainDay = effectiveRain(rainM) / MONTH_DAYS[m2];
+    var netMM = Math.max(0, etcMM - rainDay);
+    var netM3 = netMM * MM3_PER_FEDDAN;
+    var grossM3 = denom > 0 ? netM3 / denom : null;
+    var totalM3 = (grossM3 !== null && o.area > 0) ? grossM3 * b2.days * o.area : null;
+    rows.push({ m: m2, y: b2.y, days: b2.days, kc: kcAvg, eto: etoM, etcMM: etcMM,
+      rainMM: rainDay, netMM: netMM, netM3: netM3, grossM3: grossM3, totalM3: totalM3 });
+    tNet += netM3 * b2.days;
+    if (grossM3 !== null) tGross += grossM3 * b2.days;
+    tEtc += etcMM * b2.days; tDays += b2.days;
+  }
+  return { rows: rows, lr: lr, denom: denom, length: L,
+    season: { days: tDays, netPerFeddan: tNet, grossPerFeddan: denom > 0 ? tGross : null,
+      totalGross: (denom > 0 && o.area > 0) ? tGross * o.area : null, etcMM: tEtc } };
+}
+
+/* ---------- stations ---------- */
+function stationById(id) {
+  for (var i = 0; i < ST.length; i++) if (ST[i].id === id) return ST[i];
+  return ST[0];
+}
+
+function haversine(a, b, c, d) {
+  var R = 6371, rad = Math.PI / 180;
+  var dLat = (c - a) * rad, dLon = (d - b) * rad;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+function nearestStation(lat, lon) {
+  var best = null, bd = 1e9;
+  for (var i = 0; i < ST.length; i++) {
+    var dd = haversine(lat, lon, ST[i].lat, ST[i].lon);
+    if (dd < bd) { bd = dd; best = ST[i]; }
+  }
+  return { st: best, km: bd };
+}
+
+function norm(s) {
+  return String(s || "")
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/* ---------- picker ---------- */
+function tagHTML(s) {
+  return s.meas ? "<span class='tag m'>محطة مقاسة</span>" : "<span class='tag d'>موديل</span>";
+}
+
+function renderSelected() {
+  var s = stationById(state.station);
+  var dist = state.distKm !== null ? "<div class='hint' style='margin:2px 0 0'>المسافة منك: " + nf(state.distKm, 0) + " كم</div>" : "";
+  $("selBox").innerHTML =
+    "<div class='grow'><span class='ar'>" + s.ar + "</span>" +
+    "<span class='en'>" + s.en + "</span>" +
+    "<div style='margin-top:4px'>" + tagHTML(s) + "</div>" + dist + "</div>" +
+    "<button class='btn small' id='chgBtn'>تغيير</button>";
+  $("chgBtn").addEventListener("click", function () {
+    state.pickerOpen = !state.pickerOpen;
+    $("picker").classList.toggle("hidden", !state.pickerOpen);
+    if (state.pickerOpen) { renderList($("stSearch").value); $("stSearch").focus(); }
+  });
+
+  var mo = currentMonthIndex();
+  var rh = s.h[mo], ws = s.w[mo], rs = s.s[mo];
+  $("stInfo").innerHTML = s.ga + " · <bdi dir='ltr'>" + s.lat.toFixed(2) + "°N " + s.lon.toFixed(2) + "°E</bdi> · ارتفاع " + nf(s.el, 0) + " م" +
+    "<br>الشهر ده للعرض فقط: رطوبة " + nf(rh, 0) + "% · رياح " + nf(ws, 1) + " م/ث · إشعاع شمسي <bdi dir='ltr'>" + nf(rs, 1) + " MJ/m²</bdi>";
+}
+
+function renderList(q) {
+  var nq = norm(q), groups = {}, order = [];
+  for (var i = 0; i < ST.length; i++) {
+    var s = ST[i];
+    if (nq && norm(s.ar + " " + s.en + " " + s.ga + " " + s.g).indexOf(nq) < 0) continue;
+    if (!groups[s.ga]) { groups[s.ga] = []; order.push(s.ga); }
+    groups[s.ga].push(s);
+  }
+  order.sort(function (a, b) { return a.localeCompare(b, "ar"); });
+  var html = "";
+  if (!order.length) html = "<div class='st'><div class='nm'><span class='ar'>مفيش نتايج</span></div></div>";
+  for (var g = 0; g < order.length; g++) {
+    var key = order[g], arr = groups[key];
+    arr.sort(function (a, b) { return a.ar.localeCompare(b.ar, "ar"); });
+    html += "<div class='stgroup'>" + key + "</div>";
+    for (var k = 0; k < arr.length; k++) {
+      var st = arr[k];
+      html += "<div class='st" + (st.id === state.station ? " on" : "") + "' data-id='" + st.id + "'>" +
+        "<div class='nm'><span class='ar'>" + st.ar + "</span><span class='en'>" + st.en + "</span></div>" +
+        tagHTML(st) + "</div>";
+    }
+  }
+  var list = $("stList");
+  list.innerHTML = html;
+  var rows = list.querySelectorAll(".st[data-id]");
+  for (var r = 0; r < rows.length; r++) {
+    rows[r].addEventListener("click", function () {
+      state.station = this.getAttribute("data-id");
+      state.distKm = null;
+      state.pickerOpen = false;
+      $("picker").classList.add("hidden");
+      renderSelected();
+      render();
+    });
+  }
+}
+
+function geoLookup() {
+  var btn = $("geoBtn"), msg = $("geoMsg");
+  if (!navigator.geolocation) {
+    msg.textContent = "المتصفح مش بيدعم تحديد الموقع. اختار المحطة من القايمة.";
+    return;
+  }
+  btn.disabled = true;
+  msg.textContent = "بحدد موقعك…";
+  navigator.geolocation.getCurrentPosition(function (p) {
+    var n = nearestStation(p.coords.latitude, p.coords.longitude);
+    state.station = n.st.id;
+    state.distKm = n.km;
+    btn.disabled = false;
+    msg.textContent = "أقرب محطة ليك: " + n.st.ar + " — بتبعد " + nf(n.km, 0) + " كم.";
+    renderSelected();
+    render();
+  }, function (e) {
+    btn.disabled = false;
+    var m = "مش قادر أحدد موقعك. اختار المحطة من القايمة.";
+    if (e && e.code === 1) m = "الموقع مرفوض. لو عايز تستخدمه، اسمح بالموقع للمتصفح من الإعدادات، أو اختار المحطة من القايمة.";
+    else if (e && e.code === 2) m = "مفيش إشارة موقع دلوقتي. جرّب تاني وأنت برّا، أو اختار المحطة من القايمة.";
+    else if (e && e.code === 3) m = "تحديد الموقع خد وقت أطول من اللازم. جرّب تاني أو اختار من القايمة.";
+    msg.textContent = m;
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+}
+
+/* ---------- state ---------- */
+function currentMonthIndex() { return new Date().getMonth(); }
+
+function readState() {
+  var ecVal = $("ec").value === "" ? null : (parseFloat($("ec").value) || 0);
+  var ecw = ecVal === null ? 0 : (ecUnit === "ppm" ? ecVal / 640 : ecVal);
+  var areaV = $("area").value === "" ? 0 : (parseFloat($("area").value) || 0);
+  var effV = $("eff").value === "" ? 0 : (parseFloat($("eff").value) || 0);
+  var freqV = $("freq").value === "" ? 1 : Math.max(1, parseFloat($("freq").value) || 1);
+  var eceV = $("ece").value === "" ? 1.4 : (parseFloat($("ece").value) || 1.4);
+  return {
+    area: areaV, eff: effV / 100, effRaw: effV, freq: freqV,
+    ecRaw: ecVal, ecw: ecw, ece: eceV,
+    cropIdx: parseInt($("crop").value, 10) || 0,
+    plant: $("plant").value,
+    kcman: parseFloat($("kcman").value) || 0,
+    applied: parseFloat($("applied").value) || 0
+  };
+}
+
+function defaultPlantDate(crop) {
+  var now = new Date();
+  var d = new Date(now.getFullYear(), crop.pm - 1, 1);
+  if (d > now) d = new Date(now.getFullYear() - 1, crop.pm - 1, 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+}
+
+function render() {
+  var st = readState();
+  var crop = CROPS[st.cropIdx];
+  var s = stationById(state.station);
+  var pd = st.plant ? new Date(st.plant + "T00:00:00") : new Date(defaultPlantDate(crop) + "T00:00:00");
+  if (isNaN(pd.getTime())) pd = new Date(defaultPlantDate(crop) + "T00:00:00");
+
+  var res = simulate({ crop: crop, eto: s.e, rain: s.r, eff: st.eff, ecw: st.ecw, ece: st.ece,
+    area: st.area, plantDate: pd, kcOverride: st.kcman > 0 ? st.kcman : 0 });
+  lastRows = res.rows;
+
+  var cur = currentMonthIndex();
+  var row = null, peak = res.rows[0];
+  for (var i = 0; i < res.rows.length; i++) {
+    if (res.rows[i].m === cur) row = res.rows[i];
+    if (res.rows[i].netM3 > peak.netM3) peak = res.rows[i];
+  }
+  var outOfSeason = false;
+  if (!row) { row = peak; outOfSeason = true; }
+
+  /* headline */
+  var grossOK = row.grossM3 !== null;
+  $("bigLbl").textContent = (outOfSeason ? "أعلى شهر في الموسم (" + MONTH_AR[row.m] + ") — المحصول مش في موسمه في " + MONTH_AR[cur]
+    : "احتياج " + MONTH_AR[row.m]);
+  if (grossOK) {
+    $("bigVal").textContent = nf(row.grossM3, 1);
+    $("bigUnit").textContent = "م³ / فدان / يوم — إجمالي";
+  } else {
+    $("bigVal").textContent = nf(row.netM3, 1);
+    $("bigUnit").textContent = "م³ / فدان / يوم — صافي (ادخل كفاءة الري للإجمالي)";
+  }
+  var sub;
+  if (!grossOK) sub = "الإجمالي محتاج كفاءة الري · صافي بدون غسيل";
+  else if (!st.area) sub = "ادخل المساحة عشان يظهر حجم الشهر لكل الأرض";
+  else sub = "الشهر ده: " + nf(row.totalM3, 0) + " م³ لمساحة " + nf(st.area, 0) + " فدان · " + nf(row.grossM3 * st.area, 0) + " م³/يوم";
+  $("bigSub").textContent = sub;
+
+  $("kNet").textContent = nf(row.netM3, 2) + " م³";
+  $("kTotal").textContent = (grossOK && st.area) ? nf(row.grossM3 * st.area, 0) + " م³" : "—";
+  $("kKc").textContent = row.kc.toFixed(2);
+  $("kEto").textContent = row.eto.toFixed(2);
+  $("kLr").textContent = nf(res.lr * 100, 0) + "٪";
+
+  $("freqLine").textContent = (st.freq > 1 && grossOK)
+    ? "الرية الواحدة " + (st.freq === 2 ? "كل يومين" : "كل " + nf(st.freq, 0) + " أيام") + ": " + nf(row.grossM3 * st.freq, 1) + " م³/فدان" +
+      (st.area ? " · " + nf(row.grossM3 * st.freq * st.area, 0) + " م³ للمساحة" : "")
+    : "";
+
+  /* table */
+  var tb = $("tbl").querySelector("tbody"), tf = $("tbl").querySelector("tfoot");
+  var html = "";
+  for (var j = 0; j < res.rows.length; j++) {
+    var r = res.rows[j];
+    html += "<tr" + (r.m === cur ? " class='now'" : "") + ">" +
+      "<td class='m'>" + MONTH_AR[r.m] + "</td>" +
+      "<td>" + r.days + "</td>" +
+      "<td>" + r.kc.toFixed(2) + "</td>" +
+      "<td>" + r.eto.toFixed(2) + "</td>" +
+      "<td>" + nf(r.netM3, 2) + "</td>" +
+      "<td class='g'>" + nf(r.grossM3, 2) + "</td>" +
+      "<td>" + nf(r.totalM3, 0) + "</td></tr>";
+  }
+  tb.innerHTML = html;
+  tf.innerHTML = "<tr><td>الإجمالي</td><td>" + res.season.days + "</td><td colspan='2'></td>" +
+    "<td>" + nf(res.season.netPerFeddan, 0) + "</td>" +
+    "<td class='g'>" + nf(res.season.grossPerFeddan, 0) + "</td>" +
+    "<td>" + nf(res.season.totalGross, 0) + "</td></tr>";
+
+  var seasonTxt = "موسم " + res.length + " يوم: صافي " + nf(res.season.netPerFeddan, 0) + " م³/فدان";
+  if (res.season.grossPerFeddan !== null) seasonTxt += " · إجمالي " + nf(res.season.grossPerFeddan, 0) + " م³/فدان";
+  if (res.season.totalGross !== null) seasonTxt += " · " + nf(res.season.totalGross, 0) + " م³ لكل " + nf(st.area, 0) + " فدان";
+  $("seasonLine").textContent = seasonTxt;
+
+  /* crop hint with current stage */
+  var today = new Date();
+  var dayNo = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+    Date.UTC(pd.getFullYear(), pd.getMonth(), pd.getDate())) / 86400000) + 1;
+  var stageTxt;
+  if (dayNo >= 1 && dayNo <= res.length) stageTxt = "دلوقتي: يوم " + dayNo + " — مرحلة " + stageName(crop, dayNo);
+  else if (dayNo < 1) stageTxt = "الموسم لسه بيبدأ بعد " + (1 - dayNo) + " يوم";
+  else stageTxt = "الموسم خلص (من " + res.length + " يوم)";
+  $("cropHint").textContent = "Kc البداية " + crop.kc[0].toFixed(2) + " · الوسط " + crop.kc[1].toFixed(2) +
+    " · النهاية " + crop.kc[2].toFixed(2) + " · الموسم " + res.length + " يوم" +
+    (crop.n ? " · " + crop.n : "") + " · " + stageTxt;
+
+  /* ec hint */
+  if (st.ecRaw === null) {
+    $("ecHint").innerHTML = "<bdi dir='ltr'>640 ppm</bdi> يعني <bdi dir='ltr'>1 dS/m</bdi>. لو سبتها فاضية، الحساب بدون معامل غسيل.";
+  } else if (ecUnit === "ppm") {
+    $("ecHint").innerHTML = "<bdi dir='ltr'>" + nf(st.ecRaw, 0) + " ppm</bdi> يعني <bdi dir='ltr'>" +
+      nf(st.ecw, 2) + " dS/m</bdi> · معامل الغسيل " + nf(res.lr * 100, 0) + "٪";
+  } else {
+    $("ecHint").innerHTML = "<bdi dir='ltr'>" + nf(st.ecRaw, 2) + " dS/m</bdi> يعني <bdi dir='ltr'>" +
+      nf(st.ecRaw * 640, 0) + " ppm</bdi> · معامل الغسيل " + nf(res.lr * 100, 0) + "٪";
+  }
+
+  /* comparison */
+  if (st.applied > 0 && grossOK) {
+    var diff = (st.applied - row.grossM3) / row.grossM3 * 100;
+    var sign = diff >= 0 ? "زيادة" : "نقص";
+    var col = Math.abs(diff) < 10 ? "#1f6b3a" : (diff > 0 ? "#a8321f" : "#8a5a00");
+    var seasonAvg = res.season.grossPerFeddan !== null ? res.season.grossPerFeddan / res.season.days : null;
+    $("cmpOut").innerHTML = "<div class='info' style='border-color:" + col + "22'>" +
+      "انت بتدي <b>" + nf(st.applied, 1) + "</b> م³/فدان/يوم، والاحتياج المحسوب <b>" + nf(row.grossM3, 1) + "</b>. " +
+      "الفرق <b style='color:" + col + "'>" + sign + " <bdi dir='ltr'>" + nf(Math.abs(diff), 0) + "٪</bdi></b>" +
+      "<br><span style='font-size:12px'>متوسط الموسم كله " + nf(seasonAvg, 1) + " م³/فدان/يوم.</span></div>";
+  } else if (st.applied > 0 && !grossOK) {
+    $("cmpOut").innerHTML = "<p class='hint'>ادخل كفاءة الري الأول عشان المقارنة تتحسب.</p>";
+  } else {
+    $("cmpOut").innerHTML = "<p class='hint'>اكتب الكمية اللي بتديها عشان تشوف الفرق.</p>";
+  }
+
+  /* card summaries */
+  $("sumStation").textContent = s.ar + (state.distKm !== null ? " · " + nf(state.distKm, 0) + " كم" : "");
+  $("sumCrop").textContent = crop.ar + " · " + MONTH_AR[pd.getMonth()] + " " + pd.getFullYear();
+  $("sumArea").textContent = (st.area > 0 ? nf(st.area, 0) + " فدان" : "المساحة فاضية") + " · " +
+    (st.effRaw > 0 ? "كفاءة " + nf(st.effRaw, 0) + "٪" : "كفاءة فاضية");
+  var adv = [];
+  if (st.ecRaw !== null) adv.push("ملوحة " + nf(st.ecRaw, ecUnit === "ppm" ? 0 : 2) + (ecUnit === "ppm" ? " ppm" : " dS/m"));
+  if (st.freq > 1) adv.push("ري كل " + nf(st.freq, 0) + " يوم");
+  if (st.kcman > 0) adv.push("Kc " + st.kcman.toFixed(2));
+  $("sumAdv").textContent = adv.length ? adv.join(" · ") : "ملوحة · ECe · فترة الري · Kc يدوي";
+  $("sumAdv").className = "val2" + (adv.length ? "" : " dim");
+  if (st.applied > 0 && grossOK) {
+    var dfr = (st.applied - row.grossM3) / row.grossM3 * 100;
+    $("sumCmp").textContent = "بتدي " + nf(st.applied, 1) + " · " + (dfr >= 0 ? "زيادة " : "نقص ") + nf(Math.abs(dfr), 0) + "٪";
+  } else {
+    $("sumCmp").textContent = "اكتب الكمية اللي بتديها";
+    $("sumCmp").className = "val2 dim";
+  }
+
+  save();
+}
+
+/* ---------- persistence ---------- */
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      station: state.station, area: $("area").value, eff: $("eff").value, freq: $("freq").value,
+      ec: $("ec").value, ecUnit: ecUnit, ece: $("ece").value, crop: $("crop").value,
+      plant: $("plant").value, kcman: $("kcman").value, applied: $("applied").value
+    }));
+  } catch (e) {}
+}
+
+function load() {
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (!s) return false;
+    if (s.station && stationById(s.station).id === s.station) state.station = s.station;
+    if (s.area !== undefined && s.area !== "") $("area").value = s.area;
+    if (s.eff !== undefined && s.eff !== "") $("eff").value = s.eff;
+    if (s.freq !== undefined && s.freq !== "") $("freq").value = s.freq;
+    if (s.ec !== undefined && s.ec !== "") $("ec").value = s.ec;
+    if (s.ece) $("ece").value = s.ece;
+    if (s.ecUnit) ecUnit = s.ecUnit;
+    if (s.crop) $("crop").value = s.crop;
+    if (s.kcman) $("kcman").value = s.kcman;
+    if (s.applied) $("applied").value = s.applied;
+    if (s.plant) { $("plant").value = s.plant; $("plant").dataset.touched = "1"; }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- build ---------- */
+function buildCropSelect() {
+  var sel = $("crop"), order = ["fruits", "veg", "field", "forage"];
+  for (var i = 0; i < order.length; i++) {
+    var g = order[i], og = document.createElement("optgroup");
+    og.label = GROUPS[g];
+    for (var k = 0; k < CROPS.length; k++) {
+      if (CROPS[k].g !== g) continue;
+      var o = document.createElement("option");
+      o.value = String(k);
+      o.textContent = CROPS[k].ar;
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+}
+
+function bind() {
+  var ids = ["area", "eff", "freq", "ec", "ece", "crop", "plant", "kcman", "applied"];
+  for (var i = 0; i < ids.length; i++) {
+    (function (id) {
+      var el = $(id);
+      el.addEventListener("input", function () {
+        if (id === "crop" && !$("plant").dataset.touched) {
+          $("plant").value = defaultPlantDate(CROPS[parseInt($("crop").value, 10)]);
+        }
+        render();
+      });
+      el.addEventListener("change", render);
+    })(ids[i]);
+  }
+  $("plant").addEventListener("change", function () { $("plant").dataset.touched = "1"; });
+
+  var chips = document.querySelectorAll("#ecUnit .chip");
+  for (var c = 0; c < chips.length; c++) {
+    chips[c].addEventListener("click", function () {
+      var u = this.getAttribute("data-u");
+      if (u === ecUnit) return;
+      var v = $("ec").value === "" ? null : (parseFloat($("ec").value) || 0);
+      ecUnit = u;
+      if (v !== null) $("ec").value = (u === "dsm") ? String(Math.round(v / 640 * 1000) / 1000) : String(Math.round(v * 640));
+      var all = document.querySelectorAll("#ecUnit .chip");
+      for (var x = 0; x < all.length; x++) all[x].classList.toggle("on", all[x] === this);
+      render();
+    });
+  }
+
+  $("stSearch").addEventListener("input", function () { renderList(this.value); });
+  $("geoBtn").addEventListener("click", geoLookup);
+
+  var heads = document.querySelectorAll(".accHead");
+  for (var h = 0; h < heads.length; h++) {
+    heads[h].addEventListener("click", function () {
+      var sec = document.getElementById(this.getAttribute("data-acc"));
+      var wasOpen = sec.classList.contains("open");
+      var openOnes = document.querySelectorAll(".acc.open");
+      for (var x = 0; x < openOnes.length; x++) {
+        openOnes[x].classList.remove("open");
+        var hd = openOnes[x].querySelector(".accHead");
+        if (hd) hd.setAttribute("aria-expanded", "false");
+      }
+      if (!wasOpen) { sec.classList.add("open"); this.setAttribute("aria-expanded", "true"); }
+    });
+  }
+  $("tblBtn").addEventListener("click", function () {
+    var on = $("tblWrap").classList.toggle("open");
+    this.setAttribute("aria-expanded", on ? "true" : "false");
+  });
+}
+
+function boot() {
+  buildCropSelect();
+  var had = load();
+  if (!had) { $("plant").value = defaultPlantDate(CROPS[0]); $("eff").value = "85"; }
+  var chips = document.querySelectorAll("#ecUnit .chip");
+  for (var i = 0; i < chips.length; i++) chips[i].classList.toggle("on", chips[i].getAttribute("data-u") === ecUnit);
+  bind();
+  renderSelected();
+  renderList("");
+  render();
+}
+
+document.addEventListener("DOMContentLoaded", boot);
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
