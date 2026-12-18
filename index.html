@@ -217,11 +217,11 @@ ul{padding-inline-start:18px;margin:6px 0}
     <div class="row">
       <div>
         <label for="area">المساحة (فدان)</label>
-        <input id="area" type="number" inputmode="decimal" min="0" step="1" placeholder="مثال: 50">
+        <input id="area" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 50">
       </div>
       <div>
         <label for="eff">كفاءة الري (%)</label>
-        <input id="eff" type="number" inputmode="decimal" min="30" max="100" step="1" placeholder="مثال: 85">
+        <input id="eff" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 85">
       </div>
     </div>
     <p class="hint">تنقيط معاوض <bdi dir="ltr">90-95%</bdi> · تنقيط غير معاوض <bdi dir="ltr">80-85%</bdi> · رش 75% · غمر <bdi dir="ltr">55-65%</bdi></p>
@@ -236,7 +236,7 @@ ul{padding-inline-start:18px;margin:6px 0}
   </button>
   <div class="accPanel">
     <label for="ec">ملوحة مية الري</label>
-    <input id="ec" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 800">
+    <input id="ec" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 800">
     <div class="chips" id="ecUnit">
       <button class="chip on" type="button" data-u="ppm">ppm</button>
       <button class="chip" type="button" data-u="dsm">dS/m</button>
@@ -244,14 +244,14 @@ ul{padding-inline-start:18px;margin:6px 0}
     <p class="hint" id="ecHint"><bdi dir="ltr">640 ppm</bdi> يعني <bdi dir="ltr">1 dS/m</bdi>. لو سبتها فاضية، الحساب بدون معامل غسيل.</p>
 
     <label for="ece">حد الملوحة الحرج للمحصول ECe (dS/m)</label>
-    <input id="ece" type="number" inputmode="decimal" min="0.5" max="20" step="0.1" value="1.4">
+    <input id="ece" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="1.4">
     <p class="hint">1.4 حساس زي الموالح والخضروات · 3 متوسط · 6 متحمل زي القمح والشعير والقطن (<bdi dir="ltr">FAO-56</bdi> جدول 4).</p>
 
     <label for="freq">بتروي كل (يوم)</label>
-    <input id="freq" type="number" inputmode="decimal" min="1" max="30" step="1" placeholder="مثال: 1">
+    <input id="freq" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 1">
 
     <label for="kcman">Kc يدوي (اختياري)</label>
-    <input id="kcman" type="number" inputmode="decimal" min="0.05" max="1.5" step="0.05" placeholder="مثال: 0.85">
+    <input id="kcman" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 0.85">
     <p class="hint">لو عندك Kc أدق من الجدول، اكتبه هنا. لو سايبه فاضي، الحساب بيستخدم جدول <bdi dir="ltr">FAO-56</bdi>.</p>
   </div>
 </section>
@@ -263,7 +263,7 @@ ul{padding-inline-start:18px;margin:6px 0}
   </button>
   <div class="accPanel">
     <label for="applied">الكمية اللي بتديها حاليًا (م³/فدان/يوم)</label>
-    <input id="applied" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 12.5">
+    <input id="applied" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="مثال: 12.5">
     <p class="hint">اكتب المتوسط اليومي. لو بتروي 25 م³ كل يومين، اكتب 12.5. ولو 28 م³ كل يوم في الصيف، اكتب 28.</p>
     <div id="cmpOut" style="margin-top:10px"></div>
   </div>
@@ -433,6 +433,24 @@ function nearestStation(lat, lon) {
   return { st: best, km: bd };
 }
 
+/* ---------- numbers ---------- */
+function numVal(id) {
+  var el = $(id);
+  if (!el) return NaN;
+  var v = String(el.value || "")
+    .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+    .replace(/[\u066B\u060C]/g, ".")   /* Arabic decimal separator + Arabic comma */
+    .replace(/[\u066C\s\u00A0]/g, "")  /* Arabic thousands separator + spaces */
+    /* "1,234" is thousands; "0,85" is a decimal comma */
+    .replace(/^(\d{1,3}(?:,\d{3})+)(\.\d+)?$/, function (m, a, b) { return a.replace(/,/g, "") + (b || ""); })
+    .replace(/,/g, ".")
+    .replace(/[^0-9.\-]/g, "");
+  if (v === "" || v === "-" || v === ".") return NaN;
+  var f = parseFloat(v);
+  return isFinite(f) ? f : NaN;
+}
+
 function norm(s) {
   return String(s || "")
     .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
@@ -532,19 +550,20 @@ function geoLookup() {
 function currentMonthIndex() { return new Date().getMonth(); }
 
 function readState() {
-  var ecVal = $("ec").value === "" ? null : (parseFloat($("ec").value) || 0);
+  var ecN = numVal("ec");
+  var ecVal = isNaN(ecN) ? null : ecN;
   var ecw = ecVal === null ? 0 : (ecUnit === "ppm" ? ecVal / 640 : ecVal);
-  var areaV = $("area").value === "" ? 0 : (parseFloat($("area").value) || 0);
-  var effV = $("eff").value === "" ? 0 : (parseFloat($("eff").value) || 0);
-  var freqV = $("freq").value === "" ? 1 : Math.max(1, parseFloat($("freq").value) || 1);
-  var eceV = $("ece").value === "" ? 1.4 : (parseFloat($("ece").value) || 1.4);
+  var areaV = isNaN(numVal("area")) ? 0 : numVal("area");
+  var effV = isNaN(numVal("eff")) ? 0 : numVal("eff");
+  var freqV = isNaN(numVal("freq")) ? 1 : Math.max(1, numVal("freq"));
+  var eceV = isNaN(numVal("ece")) ? 1.4 : numVal("ece");
   return {
     area: areaV, eff: effV / 100, effRaw: effV, freq: freqV,
     ecRaw: ecVal, ecw: ecw, ece: eceV,
     cropIdx: parseInt($("crop").value, 10) || 0,
     plant: $("plant").value,
-    kcman: parseFloat($("kcman").value) || 0,
-    applied: parseFloat($("applied").value) || 0
+    kcman: isNaN(numVal("kcman")) ? 0 : numVal("kcman"),
+    applied: isNaN(numVal("applied")) ? 0 : numVal("applied")
   };
 }
 
@@ -757,7 +776,7 @@ function bind() {
     chips[c].addEventListener("click", function () {
       var u = this.getAttribute("data-u");
       if (u === ecUnit) return;
-      var v = $("ec").value === "" ? null : (parseFloat($("ec").value) || 0);
+      var v = isNaN(numVal("ec")) ? null : numVal("ec");
       ecUnit = u;
       if (v !== null) $("ec").value = (u === "dsm") ? String(Math.round(v / 640 * 1000) / 1000) : String(Math.round(v * 640));
       var all = document.querySelectorAll("#ecUnit .chip");

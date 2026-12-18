@@ -1,6 +1,6 @@
 /* حاسبة الري - service worker
    Bump VERSION on every deploy so the new app shell replaces the old one. */
-var VERSION = 'irr-v2';
+var VERSION = 'irr-v3';
 var CACHE = 'irr-shell-' + VERSION;
 var SHELL = [
   './',
